@@ -15,10 +15,13 @@
 
 ## In Progress
 
-- Real photos for the childcare page and the home page, on `feat/real-photos` (built and checked; waiting on my approval to commit)
+- Real photos for the senior care, disability support and childcare day sections, on `feat/more-photos` (built and checked; waiting on my approval to commit)
 - Firebase sign-in with email and password or Google, and the organization name in Firestore, on `feat/firebase-auth` (built and tested against the emulators; waiting on my approval to commit)
 
 ## Changelog (done)
+
+- **2026-11-29** — Added real photos to the senior care and disability support pages, two each: a hero photo and a second photo next to "A day, at a glance". I picked them (no wheelchair-focused ones), the agent checked each licence first, and I typed the photo data and the data-type changes. Credits are on the pages and in `CREDITS.md`.
+- **2026-11-29** — Added a second photo to the childcare page too (toy cars on a play mat, children out of focus), so all three care-type pages match. I picked it from three options and typed the data edits myself.
 
 - **2026-11-22** — Built sign-in, sign-up and an account page with Firebase (email and password, or Google), with the organization name stored in Firestore. I typed the security rules and the friendly error messages myself. It was tested against Firebase's local emulators, not my real project: the Google sign-in round trip and the real project still need a manual test.
 
@@ -43,6 +46,7 @@
 - **Childcare only for the next deliverable.** Senior care and disability support keep their landing pages but get no new work.
 - **The deliverable has a 2-hour deadline,** so I dropped Request early access from it. Sign-in uses Firebase (email and password or Google) with Firestore for the organization name, and the Spring Boot backend comes later.
 - **Photos from Unsplash.** I picked two, and the agent checked each one's licence page first, because some "free" search results are actually paid Unsplash+ photos.
+- **More than one photo per page.** Senior care and disability support each have a hero photo and a day photo. Stock photos of disability are narrow, so I stayed away from labelling anyone's condition in the alt text.
 - **Vercel for hosting.** Free GitHub accounts can't use Pages on a private repo, and Vercel serves the site from the root.
 - Open: Which unique tool? Offline-first in Phase 1 or later? What the next deliverable has to show, and by when?
 
