@@ -69,6 +69,11 @@ export default function OrgPage() {
             <p className="mt-4 max-w-[44ch] text-lg text-ink-soft">
               Everything logged during the day lines up into one clear timeline, for families and for the next shift.
             </p>
+            {org.dayPhoto && (
+              <div className="mt-8 max-w-md">
+                <Photo photo={org.dayPhoto} fallbackLabel={`Photo: ${org.who.toLowerCase()} during the day`} />
+              </div>
+            )}
           </div>
           <ol className="relative space-y-6 border-l-4 border-line pl-6">
             {org.day.map((item) => (
