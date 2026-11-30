@@ -3,7 +3,8 @@
 ## Planned (not implemented yet)
 
 - [x] Convert the frontend to TypeScript (2026-11-22)
-- [ ] Finish the sign-in deliverable: publish the Firestore rules, set the Firebase variables on Vercel, authorize the Vercel domain, then test email and Google sign-in on the real project (early access was dropped; photos are done)
+- [x] Finish the sign-in deliverable: rules published, Firebase variables on Vercel, and I report that sign-in works (2026-11-29)
+- [ ] Clean up before real users: delete my test accounts and data from the Firebase project, restrict the API key to my domains, look at App Check, and decide whether to use a separate Firebase project for development
 - [x] Merge the Vercel deploy fix and check that refreshing /senior-care works on the live site (2026-11-22)
 - [ ] Pick my "new and unique" tool
 - [ ] Interview the childcare operators I know (questions are in the brainstorm summary)
@@ -19,6 +20,8 @@
 - Firebase sign-in with email and password or Google, and the organization name in Firestore, on `feat/firebase-auth` (built and tested against the emulators; waiting on my approval to commit)
 
 ## Changelog (done)
+
+- **2026-11-29** — The sign-in deliverable is done: the photos PR is merged, I put the Firebase variables back on Vercel, and sign-in works for me. I had removed them because Vercel warned about the `VITE_` names. The agent showed they have to be there for Firebase to work in the browser, and that my data is protected by the security rules, which refuse strangers on the live database.
 
 - **2026-11-29** — Added real photos to the senior care and disability support pages, two each: a hero photo and a second photo next to "A day, at a glance". I picked them (no wheelchair-focused ones), the agent checked each licence first, and I typed the photo data and the data-type changes. Credits are on the pages and in `CREDITS.md`.
 - **2026-11-29** — Added a second photo to the childcare page too (toy cars on a play mat, children out of focus), so all three care-type pages match. I picked it from three options and typed the data edits myself.
@@ -47,6 +50,7 @@
 - **The deliverable has a 2-hour deadline,** so I dropped Request early access from it. Sign-in uses Firebase (email and password or Google) with Firestore for the organization name, and the Spring Boot backend comes later.
 - **Photos from Unsplash.** I picked two, and the agent checked each one's licence page first, because some "free" search results are actually paid Unsplash+ photos.
 - **More than one photo per page.** Senior care and disability support each have a hero photo and a day photo. Stock photos of disability are narrow, so I stayed away from labelling anyone's condition in the alt text.
+- **The Firebase config stays in `VITE_FIREBASE_*` variables on Vercel.** They're public by design, and the security rules protect the data. Still to do later: clean out test accounts, restrict the API key, and consider a separate Firebase project for development.
 - **Vercel for hosting.** Free GitHub accounts can't use Pages on a private repo, and Vercel serves the site from the root.
 - Open: Which unique tool? Offline-first in Phase 1 or later? What the next deliverable has to show, and by when?
 
