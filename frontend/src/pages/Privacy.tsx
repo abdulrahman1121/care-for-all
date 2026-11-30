@@ -1,0 +1,105 @@
+import type { ReactNode } from "react";
+import { Link } from "react-router";
+import { site } from "../data/site.ts";
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="mt-10">
+      <h2 className="text-2xl font-extrabold tracking-tight">{title}</h2>
+      <div className="mt-3 space-y-3 text-lg text-ink-soft">{children}</div>
+    </section>
+  );
+}
+
+/*
+  Plain-language privacy page. It describes only what the site actually does today, so it must be
+  updated in the same change as any feature that collects new information (for example child profiles).
+*/
+export default function Privacy() {
+  return (
+    <article className="mx-auto max-w-3xl px-5 py-16">
+      <h1 className="text-4xl font-extrabold tracking-tight">Privacy</h1>
+      <p className="mt-3 text-ink-soft">Last updated: {site.privacyUpdated}</p>
+      <p className="mt-6 text-lg text-ink-soft">
+        This page explains what personal information {site.name} collects today, why, and who can see it. We keep it short
+        and update it whenever what we collect changes.
+      </p>
+
+      <Section title="Who runs the site">
+        <p>
+          {site.name} is run by {site.operator}. You can reach us about anything on this page at{" "}
+          <a href={`mailto:${site.privacyEmail}`} className="font-bold underline underline-offset-4">
+            {site.privacyEmail}
+          </a>
+          .
+        </p>
+      </Section>
+
+      <Section title="What we collect today">
+        <ul className="list-disc space-y-2 pl-6">
+          <li>
+            <strong className="text-ink">If you create an account:</strong> your email address and a password. We never see
+            your password; it is handled by Google's Firebase Authentication. If you sign in with Google, we receive the
+            name and email address Google shares.
+          </li>
+          <li>
+            <strong className="text-ink">Your organization name,</strong> which you give us when you create an account.
+          </li>
+          <li>
+            <strong className="text-ink">Your text-size choice,</strong> saved in your own browser only.
+          </li>
+        </ul>
+        <p>
+          <strong className="text-ink">Early access:</strong> the early access form on this site is not connected yet. It
+          does not send or save anything you type.
+        </p>
+        <p>
+          <strong className="text-ink">Children:</strong> {site.name} does not collect information about children yet.
+          Before it does, we will update this page and say exactly what we collect.
+        </p>
+      </Section>
+
+      <Section title="Why we use it">
+        <p>
+          To run your account, keep you signed in, and keep it secure. We do not sell your information, and we do not use
+          advertising trackers.
+        </p>
+      </Section>
+
+      <Section title="Who can see it">
+        <p>
+          Through the app, only you can read your account details. The people who run {site.name} can reach the database
+          through Google's administration tools.
+        </p>
+      </Section>
+
+      <Section title="Cookies and browser storage">
+        <p>
+          We do not use advertising or analytics cookies. Your browser stores a sign-in token so you stay signed in (signing
+          out removes it) and your text-size setting.
+        </p>
+      </Section>
+
+      <Section title="Your choices">
+        <p>
+          To see, correct or delete your information, email us at the address above. Today, deleting an account is done by us
+          on request.
+        </p>
+      </Section>
+
+      <Section title="Children">
+        <p>{site.name} is for adults who work in care settings. It is not meant for children to use.</p>
+      </Section>
+
+      <Section title="Changes">
+        <p>When this changes, we will update this page and its date.</p>
+      </Section>
+
+      <p className="mt-12">
+        <Link to="/" className="font-bold underline underline-offset-4">
+          Back to the home page
+        </Link>
+      </p>
+    </article>
+  );
+}

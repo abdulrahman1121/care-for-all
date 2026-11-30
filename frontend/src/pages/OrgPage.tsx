@@ -31,9 +31,12 @@ export default function OrgPage() {
             </h1>
             <p className="mt-6 max-w-[52ch] text-lg text-ink-soft sm:text-xl">{org.intro}</p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <button type="button" className="rounded-full bg-accent px-6 py-3 text-lg font-bold text-accent-on" title="Coming soon">
+              <Link
+                to={`/early-access?type=${org.slug}`}
+                className="rounded-full bg-accent px-6 py-3 text-lg font-bold text-accent-on"
+              >
                 Request early access
-              </button>
+              </Link>
               <a href="#day" className="rounded-full border-2 border-ink px-6 py-3 text-lg font-bold">
                 See a sample day
               </a>
