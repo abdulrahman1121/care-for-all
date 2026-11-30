@@ -1,4 +1,5 @@
 import childcareDrawing from "../assets/photos/childcare-teacher-drawing.jpg";
+import childcareToyCars from "../assets/photos/childcare-toy-cars-carpet.jpg";
 import homeBlocks from "../assets/photos/home-teacher-blocks.jpg";
 import seniorWalker from "../assets/photos/senior-care-caregiver-walker.jpg";
 import seniorScrubs from "../assets/photos/senior-care-scrubs-chat.jpg";
@@ -13,7 +14,7 @@ export interface OrgPhoto {
 }
 
 export const photos: Record<
-  "home" | "childcare" | "seniorCare" | "seniorCareDay" | "disability" | "disabilityDay",
+  "home" | "childcare" | "childcareDay" | "seniorCare" | "seniorCareDay" | "disability" | "disabilityDay",
   OrgPhoto
 > = {
   home: {
@@ -27,6 +28,12 @@ export const photos: Record<
     alt: "A teacher in a bright blue dress guides young children who are drawing together at a table",
     credit: "Rewired Digital",
     creditUrl: "https://unsplash.com/photos/teacher-guiding-children-drawing-at-a-table-kPkRpy6pIIg",
+  },
+  childcareDay: {
+    src: childcareToyCars,
+    alt: "Toy cars on a road-map play mat in sharp focus, with young children playing in the soft-focus background",
+    credit: "BBC Creative",
+    creditUrl: "https://unsplash.com/photos/a-group-of-children-playing-with-toys-on-the-floor-1w20Cysy1cg",
   },
   seniorCare: {
     src: seniorWalker,

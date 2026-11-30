@@ -33,6 +33,7 @@ export const orgTypes: OrgType[] = [
   {
     slug: "childcare",
     photo: photos.childcare,
+    dayPhoto: photos.childcareDay,
     name: "Childcare",
     who: "Children",
     tagline: "For daycares, preschools and home childcare",
