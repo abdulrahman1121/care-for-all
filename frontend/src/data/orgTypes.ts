@@ -26,6 +26,7 @@ export interface OrgType {
   features: { title: string; body: string }[];
   day: { time: string; text: string }[];
   photo?: OrgPhoto;
+  dayPhoto?: OrgPhoto; // shown beside "A day, at a glance"
 }
 
 export const orgTypes: OrgType[] = [
@@ -68,6 +69,8 @@ export const orgTypes: OrgType[] = [
   },
   {
     slug: "senior-care",
+    photo: photos.seniorCare,
+    dayPhoto: photos.seniorCareDay,
     name: "Senior care",
     who: "Older adults",
     tagline: "For senior homes and adult day programs",
@@ -104,6 +107,8 @@ export const orgTypes: OrgType[] = [
   },
   {
     slug: "disability-support",
+    photo: photos.disability,
+    dayPhoto: photos.disabilityDay,
     name: "Disability support",
     who: "Adults with disabilities",
     tagline: "For adult disability day programs and support services",
