@@ -6,6 +6,15 @@ function codeOf(error: unknown): string {
   return "";
 }
 
+/*
+  True for errors that only happen BECAUSE of what we know about an account (no such user, account disabled).
+  The password-reset form must not show these, or it would tell a stranger which emails have accounts.
+*/
+export function isAccountSpecificError(error: unknown): boolean {
+  const code = codeOf(error);
+  return code === "auth/user-not-found" || code === "auth/user-disabled";
+}
+
 export function authErrorMessage(error: unknown): string {
   switch (codeOf(error)) {
     // With "email enumeration protection" on, a wrong password and an unknown email look the same on purpose.
@@ -19,6 +28,9 @@ export function authErrorMessage(error: unknown): string {
       return "An account with that email already exists. Try signing in instead.";
     case "auth/weak-password":
       return "Please choose a password with at least 6 characters.";
+    case "auth/expired-action-code":
+    case "auth/invalid-action-code":
+      return "This link has expired or was already used. Please request a new one.";
     case "auth/too-many-requests":
       return "Too many attempts. Please wait a few minutes and try again.";
     case "auth/network-request-failed":

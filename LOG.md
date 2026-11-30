@@ -2,6 +2,8 @@
 
 ## Planned (not implemented yet)
 
+- [ ] Set the custom action URL in the Firebase console so password-reset emails link to our own page: Authentication, Templates, edit an email type, customize action URL, `https://frontend-pink-eight-29.vercel.app/reset-password`
+
 - [x] Convert the frontend to TypeScript (2026-11-22)
 - [x] Finish the sign-in deliverable: rules published, Firebase variables on Vercel, and I report that sign-in works (2026-11-29)
 - [ ] Clean up before real users: delete my test accounts and data from the Firebase project, restrict the API key to my domains, look at App Check, and decide whether to use a separate Firebase project for development
@@ -17,9 +19,12 @@
 ## In Progress
 
 - Privacy page and the first phase of the early access form (the form is not connected), on `feat/privacy-and-early-access` (built and checked; waiting on my approval to commit)
-- Next, in this order: password reset on our own pages, then a trimmed step for registering childcare organizations and their members with a child-profiles placeholder
+- Password reset on our own pages, on `feat/password-reset` (built and checked; waiting on my approval to commit)
+- Next: a trimmed step for registering childcare organizations and their members, with a child-profiles placeholder
 
 ## Changelog (done)
+
+- **2026-11-30** — Built password reset on our own pages. A known and an unknown email get exactly the same message, so nobody can use the form to find out who has an account. It's tested on Firebase's local emulators: the link, the new password, the old password refused, and the dead-link cases. I still have to set the custom action URL in the Firebase console, and the agent did my typing tasks again.
 
 - **2026-11-30** — Added a privacy page and the first phase of the early access form. The form is on purpose not connected: its submit button is disabled and a notice says early access isn't open yet, so nobody thinks they signed up when nothing was saved. The agent did my typing tasks this time because I only have 2 hours.
 
@@ -54,6 +59,7 @@
 - **More than one photo per page.** Senior care and disability support each have a hero photo and a day photo. Stock photos of disability are narrow, so I stayed away from labelling anyone's condition in the alt text.
 - **The Firebase config stays in `VITE_FIREBASE_*` variables on Vercel.** They're public by design, and the security rules protect the data. Still to do later: clean out test accounts, restrict the API key, and consider a separate Firebase project for development.
 - **Early access starts as a form that says it isn't open yet.** A form that looked like it worked while saving nothing would mislead people. Storing requests comes later.
+- **A reset form must look the same for every email.** If it said "no account with that email" it would tell strangers who has an account. It only shows errors that say nothing about an account (offline, too many tries).
 - **The privacy page must stay true.** It lists only what the site collects today, and I update it whenever a new feature collects something new (child profiles will).
 - **Vercel for hosting.** Free GitHub accounts can't use Pages on a private repo, and Vercel serves the site from the root.
 - Open: Which unique tool? Offline-first in Phase 1 or later? What the next deliverable has to show, and by when?
