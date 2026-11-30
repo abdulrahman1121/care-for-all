@@ -1,11 +1,14 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   GoogleAuthProvider,
+  confirmPasswordReset,
   createUserWithEmailAndPassword,
   onAuthStateChanged,
+  sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signInWithPopup,
   signOut as firebaseSignOut,
+  verifyPasswordResetCode,
   type User,
 } from "firebase/auth";
 import { doc, getDoc, serverTimestamp, setDoc } from "firebase/firestore";
@@ -31,6 +34,9 @@ interface AuthValue {
   signIn(email: string, password: string): Promise<void>;
   signInWithGoogle(): Promise<void>;
   signOut(): Promise<void>;
+  requestPasswordReset(email: string): Promise<void>;
+  checkResetCode(code: string): Promise<string>;
+  confirmReset(code: string, newPassword: string): Promise<void>;
   saveOrgName(orgName: string): Promise<void>;
   retryProfile(): void;
 }
@@ -140,6 +146,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
       async signOut() {
         await firebaseSignOut(requireFirebase().auth);
+      },
+      async requestPasswordReset(email) {
+        await sendPasswordResetEmail(requireFirebase().auth, email);
+      },
+      // Resolves with the account's email when the code from the emailed link is valid; rejects if it is expired or used.
+      async checkResetCode(code) {
+        return verifyPasswordResetCode(requireFirebase().auth, code);
+      },
+      async confirmReset(code, newPassword) {
+        await confirmPasswordReset(requireFirebase().auth, code, newPassword);
       },
       async saveOrgName(orgName) {
         if (!user) throw Object.assign(new Error("Not signed in"), { code: "auth/requires-recent-login" });

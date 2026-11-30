@@ -55,10 +55,9 @@ export default function SignIn() {
         <button type="submit" disabled={busy} className="w-full rounded-full bg-ink px-6 py-3 text-lg font-bold text-paper disabled:opacity-60">
           {busy ? "Signing in…" : "Sign in"}
         </button>
-        {/* Shown on purpose but not wired up yet: password reset is coming later. */}
-        <button type="button" aria-disabled="true" title="Coming soon" className="block cursor-not-allowed text-ink-soft underline underline-offset-4">
+        <Link to="/forgot-password" className="block text-ink-soft underline underline-offset-4 hover:text-ink">
           Forgot password?
-        </button>
+        </Link>
       </form>
       <p className="text-center text-ink-soft">or</p>
       <GoogleButton disabled={busy} onClick={() => void run(signInWithGoogle)} />

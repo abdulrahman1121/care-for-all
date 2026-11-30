@@ -11,6 +11,8 @@ import SignUp from "./pages/SignUp.tsx";
 import Account from "./pages/Account.tsx";
 import Privacy from "./pages/Privacy.tsx";
 import EarlyAccess from "./pages/EarlyAccess.tsx";
+import ForgotPassword from "./pages/ForgotPassword.tsx";
+import ResetPassword from "./pages/ResetPassword.tsx";
 import { AuthProvider } from "./auth/AuthContext.tsx";
 
 /*
@@ -30,6 +32,8 @@ const router = createBrowserRouter([
       { path: "/account", element: <Account /> },
       { path: "/privacy", element: <Privacy /> },
       { path: "/early-access", element: <EarlyAccess /> },
+      { path: "/forgot-password", element: <ForgotPassword /> },
+      { path: "/reset-password", element: <ResetPassword /> },
       { path: "/:orgSlug", element: <OrgPage /> },
       { path: "*", element: <NotFound /> },
     ],
