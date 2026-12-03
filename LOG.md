@@ -18,11 +18,12 @@
 
 ## In Progress
 
-- Privacy page and the first phase of the early access form (the form is not connected), on `feat/privacy-and-early-access` (built and checked; waiting on my approval to commit)
-- Password reset on our own pages, on `feat/password-reset` (built and checked; waiting on my approval to commit)
+- Updating the README and this journal, on `docs/update-readme`
 - Next: a trimmed step for registering childcare organizations and their members, with a child-profiles placeholder
 
 ## Changelog (done)
+
+- **2026-12-03** — Rewrote the README so it says what works today (accounts, password reset, privacy page, the early access form that isn't connected) and what isn't built, with setup steps for sign-in. Also fixed this journal: it still said the privacy page and password reset were waiting to be committed, but both were already merged (PRs #8 and #9).
 
 - **2026-11-30** — Built password reset on our own pages. A known and an unknown email get exactly the same message, so nobody can use the form to find out who has an account. It's tested on Firebase's local emulators: the link, the new password, the old password refused, and the dead-link cases. I still have to set the custom action URL in the Firebase console, and the agent did my typing tasks again.
 
