@@ -2,6 +2,8 @@
 
 ## Planned (not implemented yet)
 
+- [ ] Publish the new `firestore.rules` in the Firebase console (Firestore Database, Rules, Publish) before merging the organizations PR, then register once on the live site with fake data and delete that test account and organization afterwards
+
 - [ ] Set the custom action URL in the Firebase console so password-reset emails link to our own page: Authentication, Templates, edit an email type, customize action URL, `https://frontend-pink-eight-29.vercel.app/reset-password`
 
 - [x] Convert the frontend to TypeScript (2026-11-22)
@@ -18,10 +20,12 @@
 
 ## In Progress
 
-- Updating the README and this journal, on `docs/update-readme`
-- Next: a trimmed step for registering childcare organizations and their members, with a child-profiles placeholder
+- Organizations and modules, on `feat/org-registration` (built and checked on the emulators; waiting on my approval to commit the rest, then I publish the new rules in the Firebase console BEFORE merging)
+- Next: add staff to an organization (invite code), then child profiles as the real People module
 
 ## Changelog (done)
+
+- **2026-12-06** — Added organizations and modules. A new account now registers its organization (name and kind of care) first and then lands in an app whose menu comes from the tools its organization has turned on; "Children" becomes "Residents" or "Participants" by care type. I chose the shared-core-plus-modules design, and I typed the security rules for organizations, the module registry and the registration write myself. They passed 52 rules checks and 12 function checks on Firebase's local emulators, and I tried it in a browser, including a crashing module and a lost connection. Not tried: the real project, which needs me to publish the rules first.
 
 - **2026-12-03** — Rewrote the README so it says what works today (accounts, password reset, privacy page, the early access form that isn't connected) and what isn't built, with setup steps for sign-in. Also fixed this journal: it still said the privacy page and password reset were waiting to be committed, but both were already merged (PRs #8 and #9).
 
@@ -61,6 +65,9 @@
 - **The Firebase config stays in `VITE_FIREBASE_*` variables on Vercel.** They're public by design, and the security rules protect the data. Still to do later: clean out test accounts, restrict the API key, and consider a separate Firebase project for development.
 - **Early access starts as a form that says it isn't open yet.** A form that looked like it worked while saving nothing would mislead people. Storing requests comes later.
 - **A reset form must look the same for every email.** If it said "no account with that email" it would tell strangers who has an account. It only shows errors that say nothing about an account (offline, too many tries).
+- **One shared app, with tools that switch on per organization.** It avoids copying pages for each kind of care, but the first version stays tiny (two placeholder tools) so I learn what a tool really needs before designing a big system. Marketing pages stay as they are and the app lives at `/app`.
+- **Owner only for now.** Each organization has one member, its owner. Adding staff needs invites, which are unsafe by email until I require email verification, so that is later.
+- **The kind of care can't be changed after registering.** The rules don't allow updates yet, and the page says so. I'll revisit when owners need to edit.
 - **The privacy page must stay true.** It lists only what the site collects today, and I update it whenever a new feature collects something new (child profiles will).
 - **Vercel for hosting.** Free GitHub accounts can't use Pages on a private repo, and Vercel serves the site from the root.
 - Open: Which unique tool? Offline-first in Phase 1 or later? What the next deliverable has to show, and by when?

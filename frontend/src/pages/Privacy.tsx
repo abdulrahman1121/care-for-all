@@ -43,7 +43,9 @@ export default function Privacy() {
             name and email address Google shares.
           </li>
           <li>
-            <strong className="text-ink">Your organization name,</strong> which you give us when you create an account.
+            <strong className="text-ink">Your organization:</strong> its name and the kind of care you provide (children,
+            older adults, or adults with disabilities), which you give us when you register it. We also record that you
+            are its owner, which tools are turned on for it, and when it was created.
           </li>
           <li>
             <strong className="text-ink">Your text-size choice,</strong> saved in your own browser only.
@@ -68,8 +70,9 @@ export default function Privacy() {
 
       <Section title="Who can see it">
         <p>
-          Through the app, only you can read your account details. The people who run {site.name} can reach the database
-          through Google's administration tools.
+          Through the app, only you can read your account details and your organization's details. Adding other staff to
+          an organization is not built yet; when it is, we will update this page to say who they can see. The people who
+          run {site.name} can reach the database through Google's administration tools.
         </p>
       </Section>
 

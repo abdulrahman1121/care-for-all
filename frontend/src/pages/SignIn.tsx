@@ -12,7 +12,7 @@ export default function SignIn() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  if (status === "signed-in") return <Navigate to="/account" replace />;
+  if (status === "signed-in") return <Navigate to="/app" replace />;
   if (status === "unavailable") {
     return (
       <AuthCard title="Sign in">
@@ -27,7 +27,7 @@ export default function SignIn() {
     setError("");
     try {
       await action();
-      navigate("/account");
+      navigate("/app");
     } catch (err) {
       setError(authErrorMessage(err));
     } finally {

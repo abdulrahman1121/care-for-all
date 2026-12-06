@@ -1,21 +1,18 @@
 import { useState, type FormEvent } from "react";
 import { Link, Navigate, useNavigate } from "react-router";
-import { ORG_NAME_MAX, useAuth } from "../auth/AuthContext.tsx";
+import { useAuth } from "../auth/AuthContext.tsx";
 import { authErrorMessage } from "../lib/authErrors.ts";
 import { AuthCard, FormError, GoogleButton, inputClass } from "../components/AuthBits.tsx";
 
 export default function SignUp() {
   const { status, signUp, signInWithGoogle } = useAuth();
   const navigate = useNavigate();
-  const [orgName, setOrgName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  // Not while we are mid-submit: signing up makes us "signed in" a moment before the name is saved,
-  // and we want our own redirect below (which can carry a notice) to be the one that runs.
-  if (status === "signed-in" && !busy) return <Navigate to="/account" replace />;
+  if (status === "signed-in" && !busy) return <Navigate to="/app" replace />;
   if (status === "unavailable") {
     return (
       <AuthCard title="Create your account">
@@ -30,10 +27,9 @@ export default function SignUp() {
     setBusy(true);
     setError("");
     try {
-      const { profileSaved } = await signUp(email.trim(), password, orgName);
-      // If only the name failed to save, the account page asks for it again.
-      // On success we stay "busy" (we are leaving this page), so the redirect above can't replace the state we pass here.
-      navigate("/account", { state: profileSaved ? null : { notice: "Your account was created, but we couldn't save your organization name. Please add it below." } });
+      await signUp(email.trim(), password);
+      // /app sends a new account on to "Register your organization". On success we stay "busy" (we are leaving this page).
+      navigate("/app");
     } catch (err) {
       setError(authErrorMessage(err));
       setBusy(false);
@@ -46,7 +42,7 @@ export default function SignUp() {
     setError("");
     try {
       await signInWithGoogle();
-      navigate("/account"); // no name yet for Google sign-ups: the account page asks for it
+      navigate("/app"); // a new Google account has no organization yet, so /app sends it to registration
     } catch (err) {
       setError(authErrorMessage(err));
     } finally {
@@ -57,10 +53,6 @@ export default function SignUp() {
   return (
     <AuthCard title="Create your account">
       <form onSubmit={(e) => void onSubmit(e)} className="space-y-5">
-        <label className="block font-bold">
-          Organization name
-          <input type="text" required maxLength={ORG_NAME_MAX} autoComplete="organization" value={orgName} onChange={(e) => setOrgName(e.target.value)} className={inputClass} />
-        </label>
         <label className="block font-bold">
           Email
           <input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={inputClass} />

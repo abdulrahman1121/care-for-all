@@ -26,7 +26,7 @@ function OrgNavLinks({ onNavigate }: { onNavigate?: () => void }) {
 
 // Signed out: a "Sign in" link. Signed in: the organization name (or email), an Account link and Sign out.
 function AuthControls({ onNavigate }: { onNavigate?: () => void }) {
-  const { status, user, profile, signOut } = useAuth();
+  const { status, user, organization, signOut } = useAuth();
 
   // Reserve the space while Firebase works out who is signed in, so the header doesn't flash "Sign in" then change.
   if (status === "loading") return <span aria-hidden="true" className="inline-block h-10 w-24" />;
@@ -34,8 +34,12 @@ function AuthControls({ onNavigate }: { onNavigate?: () => void }) {
   if (status === "signed-in" && user) {
     return (
       <div className="flex items-center gap-3">
-        <Link to="/account" onClick={onNavigate} className="max-w-[14ch] truncate font-bold underline-offset-4 hover:underline">
-          {profile?.orgName ?? user.email ?? "Account"}
+        <Link
+          to={organization ? "/app" : "/organization/new"}
+          onClick={onNavigate}
+          className="max-w-[14ch] truncate font-bold underline-offset-4 hover:underline"
+        >
+          {organization?.name ?? user.email ?? "Account"}
         </Link>
         <button
           type="button"

@@ -9,13 +9,14 @@ This is a learning project and it is early. The README says plainly what works t
 ## What works today
 
 - **Marketing site:** a home page ("Who do you care for?") and one page per care type (`/childcare`, `/senior-care`, `/disability-support`), with real photos (credits are on the pages and in `frontend/src/assets/photos/CREDITS.md`).
-- **Accounts:** sign up and sign in with email and password or Google (the owner reports email sign-in works; the Google round trip is not independently verified), an account page that stores your organization name, sign out, and password reset on our own pages (`/forgot-password`, `/reset-password`).
+- **Accounts:** sign up and sign in with email and password or Google (the owner reports email sign-in works; the Google round trip is not independently verified), an account page, sign out, and password reset on our own pages (`/forgot-password`, `/reset-password`).
+- **Organizations and modules** (branch `feat/org-registration`, not merged yet): a new account registers its organization (name and kind of care) at `/organization/new`, then lands in the signed-in app at `/app`, whose menu is built from the modules its organization has turned on (two placeholder modules for now). Only the owner exists; staff are not built.
 - **Privacy page** (`/privacy`) describing what the site really collects today.
 - **Early access form** (`/early-access`): the form exists, but it is **not connected to anything yet**. Its submit button is disabled and a notice says so.
 
 ## What is not built yet
 
-Attendance, child profiles, organizations and members, offline kiosk check-in, voice logging and pattern-change alerts are planned, not built. There is no backend yet (a Java Spring Boot backend is planned). Today the browser talks directly to Firebase, and Firestore security rules protect the data.
+Attendance, child profiles, staff and invites, offline kiosk check-in, voice logging and pattern-change alerts are planned, not built. The two modules in the app are placeholders. There is no backend yet (a Java Spring Boot backend is planned). Today the browser talks directly to Firebase, and Firestore security rules protect the data.
 
 ## Stack
 
