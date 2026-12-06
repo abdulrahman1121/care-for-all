@@ -51,6 +51,10 @@ export function authErrorMessage(error: unknown): string {
       return "We couldn't reach the database. Check your connection and try again.";
     case "app/invalid-org-name":
       return "Please enter an organization name (1 to 80 characters).";
+    case "app/invalid-care-type":
+      return "Please choose what kind of care you provide.";
+    case "app/timeout":
+      return "We couldn't confirm that it was saved. Check your connection, then reload this page to see whether it went through before trying again.";
     case "app/unavailable":
       return "Sign-in isn't available right now. Please try again later.";
     default:
