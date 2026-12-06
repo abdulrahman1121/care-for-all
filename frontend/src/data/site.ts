@@ -6,5 +6,5 @@ export const site = {
   name: "CareForAll",
   operator: "Abdulrahman Elmi and Collins Mbugua",
   privacyEmail: "abdulelmi98@gmail.com",
-  privacyUpdated: "November 30, 2026",
+  privacyUpdated: "December 6, 2026",
 };
