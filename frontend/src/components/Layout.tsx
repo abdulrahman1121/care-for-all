@@ -2,7 +2,11 @@ import { Outlet, ScrollRestoration } from "react-router";
 import Header from "./Header.tsx";
 import Footer from "./Footer.tsx";
 
-export default function Layout() {
+/*
+  `minimal` is for the signed-in app: no marketing links in the header, a slim footer, and the logo links
+  back into the app. The router decides which pages get it (see main.tsx).
+*/
+export default function Layout({ minimal = false }: { minimal?: boolean }) {
   return (
     <div className="flex min-h-screen flex-col">
       {/* Skip link: hidden until a keyboard user presses Tab, then lets them jump past the navigation. */}
@@ -12,11 +16,11 @@ export default function Layout() {
       >
         Skip to content
       </a>
-      <Header />
+      <Header minimal={minimal} />
       <main id="main" className="flex-1">
         <Outlet />
       </main>
-      <Footer />
+      <Footer minimal={minimal} />
       {/* Scrolls back to the top when you move to a new page */}
       <ScrollRestoration />
     </div>

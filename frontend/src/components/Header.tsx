@@ -59,7 +59,7 @@ function AuthControls({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
-export default function Header() {
+export default function Header({ minimal = false }: { minimal?: boolean }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const location = useLocation();
 
@@ -69,11 +69,13 @@ export default function Header() {
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-paper/95 backdrop-blur">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-6 px-5 py-4">
-        <Logo />
+        <Logo to={minimal ? "/app" : "/"} />
 
-        <nav aria-label="Care types" className="hidden items-center gap-7 md:flex">
-          <OrgNavLinks />
-        </nav>
+        {!minimal && (
+          <nav aria-label="Care types" className="hidden items-center gap-7 md:flex">
+            <OrgNavLinks />
+          </nav>
+        )}
 
         <div className="hidden items-center gap-3 md:flex">
           <TextSizeControl />
@@ -93,9 +95,11 @@ export default function Header() {
 
       {menuOpen && (
         <div id="mobile-menu" className="border-t border-line px-5 pb-6 md:hidden">
-          <nav aria-label="Care types" className="flex flex-col gap-1 pt-3 text-lg">
-            <OrgNavLinks onNavigate={() => setMenuOpen(false)} />
-          </nav>
+          {!minimal && (
+            <nav aria-label="Care types" className="flex flex-col gap-1 pt-3 text-lg">
+              <OrgNavLinks onNavigate={() => setMenuOpen(false)} />
+            </nav>
+          )}
           <div className="mt-4 flex items-center justify-between">
             <TextSizeControl />
             <AuthControls onNavigate={() => setMenuOpen(false)} />
