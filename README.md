@@ -10,13 +10,14 @@ This is a learning project and it is early. The README says plainly what works t
 
 - **Marketing site:** a home page ("Who do you care for?") and one page per care type (`/childcare`, `/senior-care`, `/disability-support`), with real photos (credits are on the pages and in `frontend/src/assets/photos/CREDITS.md`).
 - **Accounts:** sign up and sign in with email and password or Google (the owner reports email sign-in works; the Google round trip is not independently verified), an account page, sign out, and password reset on our own pages (`/forgot-password`, `/reset-password`).
-- **Organizations and modules** (branch `feat/org-registration`, not merged yet): a new account registers its organization (name and kind of care) at `/organization/new`, then lands in the signed-in app at `/app`, whose menu is built from the modules its organization has turned on (two placeholder modules for now). Only the owner exists; staff are not built.
+- **Organizations and modules:** a new account registers its organization (name and kind of care) at `/organization/new`, then lands in the signed-in app at `/app`, whose menu is built from the modules its organization has turned on (two placeholder modules for now). Only the owner exists; staff are not built.
+- **Java backend skeleton** (branch `feat/backend-skeleton`, runs on my machine only): a Spring Boot service in `backend/` that checks the caller's Firebase sign-in token and answers `GET /api/health`, `GET /api/me` and `GET /api/organization`. The live site does not use it yet.
 - **Privacy page** (`/privacy`) describing what the site really collects today.
 - **Early access form** (`/early-access`): the form exists, but it is **not connected to anything yet**. Its submit button is disabled and a notice says so.
 
 ## What is not built yet
 
-Attendance, child profiles, staff and invites, offline kiosk check-in, voice logging and pattern-change alerts are planned, not built. The two modules in the app are placeholders. There is no backend yet (a Java Spring Boot backend is planned). Today the browser talks directly to Firebase, and Firestore security rules protect the data.
+Attendance, child profiles, staff and invites, offline kiosk check-in, voice logging and pattern-change alerts are planned, not built. The two modules in the app are placeholders. The backend is only a skeleton and is not hosted anywhere, so the live site does not use it. Today the browser talks directly to Firebase, and Firestore security rules protect the data. Check-in and voice logging are the next two features (see `CLAUDE.md`).
 
 ## Stack
 
@@ -25,7 +26,8 @@ Attendance, child profiles, staff and invites, offline kiosk check-in, voice log
 | Frontend | React 19, TypeScript 7 (strict), Vite 8, React Router 8 (single-page app) |
 | Styling | Tailwind CSS 4 (design tokens in `frontend/src/index.css`) |
 | Accounts and data | Firebase Authentication and Firestore |
-| Hosting | Vercel (redeploys when `main` changes) |
+| Backend | Java 25, Spring Boot 4.2.0, Maven (wrapper pinned to 3.10.0), Firebase Admin SDK 9.12.0 |
+| Hosting | Vercel for the frontend (redeploys when `main` changes). The backend is not hosted yet |
 
 Dependency versions are pinned exactly (no `^`).
 
@@ -53,7 +55,28 @@ Those four values are **public by design**. The `VITE_` prefix is what makes Vit
 
 Local development and production currently share one Firebase project. To use local emulators instead, install the Firebase CLI and Java, start the Auth (port 9099) and Firestore (port 8080) emulators (settings are in `firebase.json`), and set `VITE_USE_FIREBASE_EMULATORS=true` in `.env.local`. That flag is ignored in production builds.
 
-## Commands
+## Run the backend
+
+Needs Java 25 (the Maven wrapper downloads Maven itself). The backend reads Firestore and checks sign-in tokens through Firebase, so for local work it talks to the **emulators**, never the real project.
+
+Run the tests from the repo root. This starts the emulators, runs all 32 tests, then stops them:
+
+```bash
+npx firebase-tools emulators:exec --only auth,firestore --project demo-backend-test "cd backend && ./mvnw -B test"
+```
+
+Without the emulators, `./mvnw test` still runs, but the two emulator test classes are skipped (22 tests run, 10 skipped).
+
+Run the service itself (emulators started in another terminal with `npx firebase-tools emulators:start --only auth,firestore --project demo-backend-test`):
+
+```bash
+cd backend && ./mvnw -B package -DskipTests
+FIREBASE_PROJECT_ID=demo-backend-test FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 java -jar target/careforall-api-0.1.0.jar
+```
+
+It listens on port 8081. Settings (environment variables): `FIREBASE_PROJECT_ID` (required), `CAREFORALL_ENV` (`local` by default; with `prod` the service refuses to start if an emulator variable is set), `CAREFORALL_CORS_ORIGINS` (default `http://localhost:5173`). In production it will also need a Google service-account key; that is a secret and never goes in git. Hosting is not decided yet.
+
+## Commands (frontend)
 
 Run these in `frontend/`.
 
@@ -64,19 +87,19 @@ Run these in `frontend/`.
 | `npm run build` | Type check, then build to `dist/`. A type error fails the build, so it also blocks a deploy |
 | `npm run preview` | Serve the built `dist/` locally |
 
-There are no automated tests yet.
+The frontend has no automated tests yet. The backend has 32 (see above).
 
 ## Repository layout
 
 ```text
 frontend/        the React app (src/pages, src/components, src/auth, src/lib, src/data)
+backend/         the Java Spring Boot API (src/main/java/app/careforall/api, tests in src/test)
+architecture/    how data flows, as Mermaid diagrams, with built and planned marked (see its README)
 firestore.rules  Firestore security rules (published by hand in the Firebase console)
 firebase.json    local emulator settings
 CLAUDE.md        project handoff: current state, decisions log, progress log
 LOG.md           build journal in plain language
 ```
-
-A `backend/` folder will be added when the Spring Boot work starts.
 
 ## Deploys
 

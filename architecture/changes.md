@@ -1,0 +1,17 @@
+# Architecture changes
+
+Newest first. Each entry says what changed, why, and links to the matching row of the Decisions Log in [`../CLAUDE.md`](../CLAUDE.md).
+
+## 2026-12-07: Java backend skeleton (branch `feat/backend-skeleton`, not merged yet)
+
+- **What:** a Spring Boot service in `backend/` that verifies a Firebase sign-in token on every request and answers three endpoints: `GET /api/health` (public), `GET /api/me`, `GET /api/organization`. It reads Firestore with the Firebase Admin SDK.
+- **Why:** the browser can not safely do some future work (voice processing, summaries, anything with a secret key), so a server we control is needed. The skeleton proves the hard first part: knowing who is calling and checking what they may see.
+- **Decisions:** Firestore stays the database and the browser keeps writing directly under security rules (keeps Firestore's offline cache for the planned kiosk); the backend only handles what rules can not. Maven, Firebase Admin SDK for token checks, local-only hosting for now.
+- **Consequence to remember:** the Admin SDK ignores Firestore security rules, so the permission checks in Java are the only permission layer for anything the backend reads. The live Vercel site does not call the backend yet, and can not until the backend is hosted.
+- Decisions Log: "2026-12-07 Backend direction" rows.
+
+## 2026-12-06: Organizations and modules (merged, PR #11) and app layout (PR #12)
+
+- **What:** `organizations/{orgId}`, `organizations/{orgId}/members/{uid}` and `users/{uid}.orgId`, written in one batch; the signed-in app at `/app` built from the organization's enabled modules; a second route group with a minimal header and footer.
+- **Why:** one URL for every care type, with the care type deciding the default modules.
+- Decisions Log: "2026-12-06" rows.
