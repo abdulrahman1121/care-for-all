@@ -2,7 +2,7 @@
 
 ## Planned (not implemented yet)
 
-- [ ] Publish the new `firestore.rules` in the Firebase console (Firestore Database, Rules, Publish) before merging the organizations PR, then register once on the live site with fake data and delete that test account and organization afterwards
+- [x] Publish the new `firestore.rules` in the Firebase console and test registration once on the live site (done 2026-12-06 by me; delete the test account and organization if I haven't yet)
 
 - [ ] Set the custom action URL in the Firebase console so password-reset emails link to our own page: Authentication, Templates, edit an email type, customize action URL, `https://frontend-pink-eight-29.vercel.app/reset-password`
 
@@ -20,10 +20,12 @@
 
 ## In Progress
 
-- Organizations and modules, on `feat/org-registration` (built and checked on the emulators; waiting on my approval to commit the rest, then I publish the new rules in the Firebase console BEFORE merging)
+- Hiding the marketing links inside the signed-in app, on `feat/app-minimal-layout` (built and checked; waiting on my approval to commit)
 - Next: add staff to an organization (invite code), then child profiles as the real People module
 
 ## Changelog (done)
+
+- **2026-12-06** — Took the Childcare / Senior care / Disability support links out of the header once someone is inside the app, so nobody gets confused about where they are. It applies to the app, registration and account pages, the logo now goes back to the app, and the footer there is slimmed down. I typed the route grouping myself. Public pages still have the full header, even when I'm signed in. I tried it in a browser on my computer, on desktop and phone width, but not with the keyboard.
 
 - **2026-12-06** — Added organizations and modules. A new account now registers its organization (name and kind of care) first and then lands in an app whose menu comes from the tools its organization has turned on; "Children" becomes "Residents" or "Participants" by care type. I chose the shared-core-plus-modules design, and I typed the security rules for organizations, the module registry and the registration write myself. They passed 52 rules checks and 12 function checks on Firebase's local emulators, and I tried it in a browser, including a crashing module and a lost connection. Not tried: the real project, which needs me to publish the rules first.
 
@@ -68,6 +70,7 @@
 - **One shared app, with tools that switch on per organization.** It avoids copying pages for each kind of care, but the first version stays tiny (two placeholder tools) so I learn what a tool really needs before designing a big system. Marketing pages stay as they are and the app lives at `/app`.
 - **Owner only for now.** Each organization has one member, its owner. Adding staff needs invites, which are unsafe by email until I require email verification, so that is later.
 - **The kind of care can't be changed after registering.** The rules don't allow updates yet, and the page says so. I'll revisit when owners need to edit.
+- **The app has its own plain header and footer.** The router decides which pages are "the app" (`/app`, registration and account), so there's one place to change. `/privacy` keeps the marketing header even when I open it from the app.
 - **The privacy page must stay true.** It lists only what the site collects today, and I update it whenever a new feature collects something new (child profiles will).
 - **Vercel for hosting.** Free GitHub accounts can't use Pages on a private repo, and Vercel serves the site from the root.
 - Open: Which unique tool? Offline-first in Phase 1 or later? What the next deliverable has to show, and by when?

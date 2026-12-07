@@ -24,7 +24,24 @@ const columns = [
   },
 ];
 
-export default function Footer() {
+export default function Footer({ minimal = false }: { minimal?: boolean }) {
+  // Inside the app: no marketing columns, just the logo, the year and the privacy page.
+  if (minimal) {
+    return (
+      <footer className="bg-ink text-paper">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 py-6">
+          <div className="[&_a]:text-paper">
+            <Logo to="/app" />
+          </div>
+          <p className="text-sm text-paper/60">© {new Date().getFullYear()} CareForAll.</p>
+          <Link to="/privacy" className="text-paper/75 underline underline-offset-4 hover:text-paper">
+            Privacy
+          </Link>
+        </div>
+      </footer>
+    );
+  }
+
   return (
     <footer className="bg-ink text-paper">
       <div className="mx-auto grid max-w-6xl gap-10 px-5 py-14 md:grid-cols-[1.4fr_repeat(3,1fr)]">
