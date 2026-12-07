@@ -12,7 +12,9 @@
 - [x] Merge the Vercel deploy fix and check that refreshing /senior-care works on the live site (2026-11-22)
 - [ ] Pick my "new and unique" tool
 - [ ] Interview the childcare operators I know (questions are in the brainstorm summary)
-- [ ] Decide the org-type architecture
+- [x] Decide the org-type architecture (shared core plus pluggable modules, 2026-12-06)
+- [ ] Child profiles (the real People module), then check-in (staff tap a child's name on a shared tablet), then voice logging
+- [ ] Decide where to host the backend (AWS is the plan) and how to keep its service-account key secret
 - [ ] Phase 1: org signup with type selection, child profiles, classrooms, staff accounts, kiosk check-in/out, manual activity logging
 - [ ] Phase 2: voice logging and a daily summary for parents
 - [ ] Phase 3: pattern-change alerts
@@ -20,10 +22,12 @@
 
 ## In Progress
 
-- Hiding the marketing links inside the signed-in app, on `feat/app-minimal-layout` (built and checked; waiting on my approval to commit)
-- Next: add staff to an organization (invite code), then child profiles as the real People module
+- The Java backend skeleton on `feat/backend-skeleton` (built, 32 tests pass, docs written; waiting on my approval to commit)
+- Next: child profiles as the real People module, then check-in, then voice logging. Adding staff (invite code) is still open.
 
 ## Changelog (done)
+
+- **2026-12-07** — Started the Java backend: a Spring Boot service that checks who is calling (the Firebase sign-in token) and tells them their organization, with `/api/health`, `/api/me` and `/api/organization`. I chose to keep Firestore as the database with the browser writing to it directly (so it can work offline later) and use the backend for what the rules can't do. I typed three pieces myself: the token filter, the organization lookup (the permission check) and the security tests. 32 tests pass on Spring Boot 4.2.0 and 4.1.3, and I broke the code on purpose four ways to prove the tests notice. I ran the real service against the emulators with curl, including a dead database (503, not 403). Not proven: a forged token signature (the emulator doesn't check them), hosting, or anything on the live site, which doesn't call the backend. Also created the `architecture/` folder with diagrams of how data moves.
 
 - **2026-12-06** — Took the Childcare / Senior care / Disability support links out of the header once someone is inside the app, so nobody gets confused about where they are. It applies to the app, registration and account pages, the logo now goes back to the app, and the footer there is slimmed down. I typed the route grouping myself. Public pages still have the full header, even when I'm signed in. I tried it in a browser on my computer, on desktop and phone width, but not with the keyboard.
 
@@ -71,6 +75,10 @@
 - **Owner only for now.** Each organization has one member, its owner. Adding staff needs invites, which are unsafe by email until I require email verification, so that is later.
 - **The kind of care can't be changed after registering.** The rules don't allow updates yet, and the page says so. I'll revisit when owners need to edit.
 - **The app has its own plain header and footer.** The router decides which pages are "the app" (`/app`, registration and account), so there's one place to change. `/privacy` keeps the marketing header even when I open it from the app.
+- **Keep Firestore as the database, backend beside it (not in front).** The browser keeps writing straight to Firestore under the security rules, because that is what lets the kiosk work offline later. The backend handles what rules can't. The cost is that there are two permission systems to keep right.
+- **The backend's own checks are the only lock on what it reads.** The Admin SDK ignores Firestore's rules, so the Java permission check got the hardest tests. Bad token means 401, "couldn't check right now" means 503, and a database problem is never 403.
+- **Backend is local only for now.** The live site can't use backend features until I host it. Maven, the Firebase Admin SDK for token checks, Java 25 and Spring Boot 4.2.0 are my choices.
+- **Check-in by tapping a name on a shared tablet.** Build order: skeleton, child profiles, check-in, voice.
 - **The privacy page must stay true.** It lists only what the site collects today, and I update it whenever a new feature collects something new (child profiles will).
 - **Vercel for hosting.** Free GitHub accounts can't use Pages on a private repo, and Vercel serves the site from the root.
 - Open: Which unique tool? Offline-first in Phase 1 or later? What the next deliverable has to show, and by when?
@@ -88,3 +96,8 @@
 - **A test only proves something about what it ran against.** The emulator can't complete a Google popup in this browser, so Google sign-in is still unverified, and nothing was tested against my real Firebase project yet.
 - **Plan for the half-finished case.** A person can be signed in without a saved organization name (Google, or a failed save), so the account page handles "no name yet" as a normal state.
 - **Pinning dependency versions** (and avoiding brand-new releases) protects against a package update quietly breaking things or carrying malicious code.
+- **Two ways a check can fail, two answers.** "This token is bad" (401) and "I couldn't check it right now" (503) are different. If both were 401, Google's key server hiccuping would sign everybody out.
+- **An admin key skips the rules.** The Firebase Admin SDK is the server acting as itself, so Firestore's security rules don't apply to it. The Java code is the only lock there, which is why that code and its tests mattered most.
+- **A test that can't fail proves nothing.** I broke the security code on purpose in four ways and each time a specific test went red. One of my first tests for forged signatures was too weak, so I replaced it and wrote down what the emulator can't prove.
+- **Never trust a stored id.** `orgId` in a user's document is something they wrote themselves, so the backend only treats it as a place to look, checks it against a strict pattern before building a path, and then requires the membership document.
+- **A safety net for a dangerous shortcut.** The emulator accepts unsigned tokens, so the service refuses to start in production if an emulator setting is present.
