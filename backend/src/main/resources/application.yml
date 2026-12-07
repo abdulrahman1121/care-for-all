@@ -1,0 +1,10 @@
+server:
+  port: 8081
+
+careforall:
+  # "local" lets the Firebase emulators be used; "prod" refuses to start if an emulator is configured.
+  environment: ${CAREFORALL_ENV:local}
+  firebase:
+    project-id: ${FIREBASE_PROJECT_ID:}
+  cors:
+    allowed-origins: ${CAREFORALL_CORS_ORIGINS:http://localhost:5173}
