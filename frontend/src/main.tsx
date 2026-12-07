@@ -28,11 +28,24 @@ import { AuthProvider } from "./auth/AuthContext.tsx";
 */
 const router = createBrowserRouter([
   {
+    // Marketing and sign-in pages: the full header and footer.
     element: <Layout />,
     children: [
       { path: "/", element: <Home /> },
       { path: "/sign-in", element: <SignIn /> },
       { path: "/sign-up", element: <SignUp /> },
+      { path: "/privacy", element: <Privacy /> },
+      { path: "/early-access", element: <EarlyAccess /> },
+      { path: "/forgot-password", element: <ForgotPassword /> },
+      { path: "/reset-password", element: <ResetPassword /> },
+      { path: "/:orgSlug", element: <OrgPage /> },
+      { path: "*", element: <NotFound /> },
+    ],
+  },
+  {
+    // The signed-in app: no marketing links, a slim footer.
+    element: <Layout minimal />,
+    children: [
       { path: "/account", element: <Account /> },
       { path: "/organization/new", element: <RegisterOrganization /> },
       {
@@ -43,12 +56,6 @@ const router = createBrowserRouter([
           { path: ":moduleId", element: <ModulePage /> },
         ],
       },
-      { path: "/privacy", element: <Privacy /> },
-      { path: "/early-access", element: <EarlyAccess /> },
-      { path: "/forgot-password", element: <ForgotPassword /> },
-      { path: "/reset-password", element: <ResetPassword /> },
-      { path: "/:orgSlug", element: <OrgPage /> },
-      { path: "*", element: <NotFound /> },
     ],
   },
 ], { basename: import.meta.env.BASE_URL });
