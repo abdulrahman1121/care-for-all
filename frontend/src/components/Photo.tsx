@@ -17,20 +17,26 @@ export default function Photo({
   loading?: "lazy" | "eager";
 }) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
 
   if (failedSrc === photo.src) return <PhotoPlaceholder label={fallbackLabel} />;
 
   return (
     <figure>
-      <img
-        src={photo.src}
-        alt={photo.alt}
-        width={1200}
-        height={800}
-        loading={loading}
-        onError={() => setFailedSrc(photo.src)}
-        className="aspect-[4/3] w-full rounded-[28px] object-cover"
-      />
+      <div className="aspect-[4/3] w-full overflow-hidden rounded-[28px] bg-line">
+        <img
+          src={photo.src}
+          alt={photo.alt}
+          width={1200}
+          height={800}
+          loading={loading}
+          onLoad={() => setLoadedSrc(photo.src)}
+          onError={() => setFailedSrc(photo.src)}
+          className={`h-full w-full object-cover transition-opacity duration-500 ${
+            loadedSrc === photo.src ? "opacity-100" : "opacity-0"
+          }`}
+        />
+      </div>
       <figcaption className="mt-2 text-sm text-ink-soft">
         Photo:{" "}
         <a href={photo.creditUrl} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">
