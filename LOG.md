@@ -22,10 +22,12 @@
 
 ## In Progress
 
-- The Java backend skeleton on `feat/backend-skeleton` (built, 32 tests pass, docs written; waiting on my approval to commit)
+- The photo fade-in on `feat/photo-fade-in` (code and docs committed on the branch; not pushed or merged yet)
 - Next: child profiles as the real People module, then check-in, then voice logging. Adding staff (invite code) is still open.
 
 ## Changelog (done)
+
+- **2026-12-08** — Photos on the marketing pages now fade in over a soft grey box instead of popping in late. The cause: the page is built by JavaScript, and the browser only learns about a photo after that script has run, so the photo download starts after the text is already on screen. I chose the fade (option B) over a full-screen loading screen, and I'm not recompressing the photos or changing cache headers. I typed the load logic in `Photo.tsx` myself. The agent tested it in a scratch copy with slow photos (the box shows at once, the photo fades in when it arrives), a photo that fails (the placeholder shows, no broken icon), and a cached photo (no flash). On Slow 4G in my own Chrome I saw the grey box. I tried to block a photo in DevTools to see the placeholder myself, but I blocked the `?import` request by mistake and blanked the app until I removed the rule, so the failure case is proven only by the agent's test. Not tried: Safari, Firefox, the live site.
 
 - **2026-12-07** — Started the Java backend: a Spring Boot service that checks who is calling (the Firebase sign-in token) and tells them their organization, with `/api/health`, `/api/me` and `/api/organization`. I chose to keep Firestore as the database with the browser writing to it directly (so it can work offline later) and use the backend for what the rules can't do. I typed three pieces myself: the token filter, the organization lookup (the permission check) and the security tests. 32 tests pass on Spring Boot 4.2.0 and 4.1.3, and I broke the code on purpose four ways to prove the tests notice. I ran the real service against the emulators with curl, including a dead database (503, not 403). Not proven: a forged token signature (the emulator doesn't check them), hosting, or anything on the live site, which doesn't call the backend. Also created the `architecture/` folder with diagrams of how data moves.
 
@@ -77,6 +79,7 @@
 - **The app has its own plain header and footer.** The router decides which pages are "the app" (`/app`, registration and account), so there's one place to change. `/privacy` keeps the marketing header even when I open it from the app.
 - **Keep Firestore as the database, backend beside it (not in front).** The browser keeps writing straight to Firestore under the security rules, because that is what lets the kiosk work offline later. The backend handles what rules can't. The cost is that there are two permission systems to keep right.
 - **The backend's own checks are the only lock on what it reads.** The Admin SDK ignores Firestore's rules, so the Java permission check got the hardest tests. Bad token means 401, "couldn't check right now" means 503, and a database problem is never 403.
+- **Photos fade in over a grey box; no loading screen.** A loading screen would hide text that is readable right away to cover a delay of a split second, and it needs a timeout so one failed photo can't hang the page. I'm not compressing the marketing photos and not adding long cache headers (Chrome already re-checks cheaply with a 304). The cost: the text still arrives before the photos, so it's smoother, not simultaneous.
 - **Backend is local only for now.** The live site can't use backend features until I host it. Maven, the Firebase Admin SDK for token checks, Java 25 and Spring Boot 4.2.0 are my choices.
 - **Check-in by tapping a name on a shared tablet.** Build order: skeleton, child profiles, check-in, voice.
 - **The privacy page must stay true.** It lists only what the site collects today, and I update it whenever a new feature collects something new (child profiles will).
