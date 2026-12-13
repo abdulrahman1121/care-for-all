@@ -1,6 +1,15 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { authErrorMessage } from "../lib/authErrors.ts";
-import { formatPhone, looksLikeMissingCountryCode, phoneDigits, toStoredPhone } from "../lib/contact.ts";
+import {
+  formatNational,
+  interpretTypedPhone,
+  maxNationalDigits,
+  nationalDigits,
+  splitStoredPhone,
+  toStoredPhone,
+  tooManyDigits,
+} from "../lib/contact.ts";
+import { COUNTRIES, OTHER, countryIdForCode, dialCodeOf } from "../lib/countries.ts";
 import {
   EARLIEST_BIRTH_YEAR,
   NAME_MAX,
@@ -31,14 +40,17 @@ function Field(props: { id: string; label: string; error?: string; hint?: ReactN
 }
 
 function empty(person?: Person): Fields {
+  // A stored number ("+442071234567") is split back into a country and the rest. One we can't split (should not
+  // happen) shows as "Other" with all its digits, so nothing is lost and it can still be saved.
+  const split = person ? splitStoredPhone(person.contactPhone) : null;
   return {
     firstName: person?.firstName ?? "",
     lastName: person?.lastName ?? "",
     dateOfBirth: person?.dateOfBirth ?? "",
     contactFirstName: person?.contactFirstName ?? "",
     contactLastName: person?.contactLastName ?? "",
-    // stored as "+12069871243"; the box shows it the way people type it, after a fixed "+"
-    contactPhone: person ? formatPhone(person.contactPhone.slice(1)) : "",
+    contactCountry: person ? (split ? countryIdForCode(split.code) : OTHER) : "US",
+    contactPhone: person ? (split ? formatNational(split.code, split.national) : person.contactPhone.slice(1)) : "",
     contactEmail: person?.contactEmail ?? "",
   };
 }
@@ -91,7 +103,20 @@ export default function PersonForm(props: {
     }
   }
 
-  const storedPhone = toStoredPhone(fields.contactPhone);
+  // What the phone box means right now, so the hint can say what will be saved before pressing Save.
+  const typedPhone = interpretTypedPhone(dialCodeOf(fields.contactCountry), fields.contactPhone);
+  const storedPhone = toStoredPhone(typedPhone.code, typedPhone.text);
+  const phoneTooLong = tooManyDigits(typedPhone.code, typedPhone.text);
+
+  // The box is left alone while typing (so editing in the middle works). When the person leaves it, tidy it up.
+  function tidyPhone(countryId: string, text: string) {
+    const typed = interpretTypedPhone(dialCodeOf(countryId), text);
+    setFields((current) => ({
+      ...current,
+      contactCountry: countryIdForCode(typed.code, countryId),
+      contactPhone: formatNational(typed.code, nationalDigits(typed.text)),
+    }));
+  }
   return (
     <form onSubmit={(e) => void onSubmit(e)} noValidate className="max-w-xl space-y-5">
       <Field id="firstName" label="First name" error={errors.firstName}>
@@ -118,23 +143,37 @@ export default function PersonForm(props: {
           error={errors.contactPhone}
           hint={
             <span aria-live="polite">
-              Start with the country code (1 for the US and Canada).
-              {storedPhone ? <> Will be saved as <strong className="text-ink">{storedPhone}</strong>.</> : null}
-              {looksLikeMissingCountryCode(fields.contactPhone) ? <> No country code? US and Canada numbers start with 1.</> : null}
+              {storedPhone ? <>Will be saved as <strong className="text-ink">{storedPhone}</strong>.</> : null}
+              {phoneTooLong ? <>Too many digits: at most {maxNationalDigits(typedPhone.code)}{typedPhone.code ? <> after +{typedPhone.code}</> : null}.</> : null}
+              {!storedPhone && !phoneTooLong ? <>Choose the country, then type the number. Pasting a number that starts with + picks the country for you.</> : null}
             </span>
           }
         >
-          <div className="mt-1 flex items-center gap-2">
-            <span aria-hidden="true" className="text-xl font-bold">+</span>
+          <div className="mt-1 flex flex-wrap items-center gap-2">
+            <select
+              id="contactCountry"
+              aria-label="Country"
+              value={fields.contactCountry}
+              onChange={(e) => tidyPhone(e.target.value, fields.contactPhone)}
+              className={`${inputClass} !mt-0 w-auto max-w-full`}
+            >
+              {COUNTRIES.map((country) => (
+                <option key={country.id} value={country.id}>
+                  {country.name} (+{country.code})
+                </option>
+              ))}
+              <option value={OTHER}>Other (type the full number with +)</option>
+            </select>
             <input
               id="contactPhone"
               type="tel"
               inputMode="tel"
               autoComplete="tel-national"
               value={fields.contactPhone}
-              onChange={(e) => set("contactPhone", formatPhone(phoneDigits(e.target.value)))}
-              placeholder="1-206-987-1243"
-              className={`${inputClass} !mt-0`}
+              onChange={(e) => set("contactPhone", e.target.value)}
+              onBlur={() => tidyPhone(fields.contactCountry, fields.contactPhone)}
+              placeholder={fields.contactCountry === "US" || fields.contactCountry === "CA" ? "206-987-1243" : "Phone number"}
+              className={`${inputClass} !mt-0 min-w-0 flex-1`}
               {...aria("contactPhone", true)}
             />
           </div>
