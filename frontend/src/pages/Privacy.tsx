@@ -48,6 +48,13 @@ export default function Privacy() {
             are its owner, which tools are turned on for it, and when it was created.
           </li>
           <li>
+            <strong className="text-ink">The people you care for, if you add them:</strong> each person's first and last
+            name and date of birth, and one contact for them: the contact's first and last name, phone number and,
+            optionally, email address. You decide what to enter, so please only add people you are allowed to record
+            this for, and do not put health or other sensitive details in the name fields. When you archive a person
+            they are hidden, not deleted; the record stays in your organization until we delete it for you on request.
+          </li>
+          <li>
             <strong className="text-ink">Your text-size choice,</strong> saved in your own browser only.
           </li>
         </ul>
@@ -56,8 +63,9 @@ export default function Privacy() {
           does not send or save anything you type.
         </p>
         <p>
-          <strong className="text-ink">Children:</strong> {site.name} does not collect information about children yet.
-          Before it does, we will update this page and say exactly what we collect.
+          <strong className="text-ink">Children and other people you care for:</strong> {site.name} collects only what
+          is listed above, and only what you choose to enter. It does not collect health records, photos, or
+          check-in information yet. Before it does, we will update this page and say exactly what we collect.
         </p>
       </Section>
 
@@ -70,7 +78,8 @@ export default function Privacy() {
 
       <Section title="Who can see it">
         <p>
-          Through the app, only you can read your account details and your organization's details. Adding other staff to
+          Through the app, only you can read your account details, your organization's details and the people you add
+          (with their contacts). Only the organization's owner can add, change or archive them. Adding other staff to
           an organization is not built yet; when it is, we will update this page to say who they can see. The people who
           run {site.name} can reach the database through Google's administration tools.
         </p>
