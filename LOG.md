@@ -26,9 +26,12 @@
 ## In Progress
 
 - Child profiles on `feat/child-profiles`: built, tested and my three pieces typed and reviewed; rules published in the Firebase console (his report); next: commit, push, PR and squash merge
+- Phone box fixes on `fix/phone-input`: built, tested, my three functions typed and reviewed; next: commit, push, PR and squash merge
 - Next: check-in, then voice logging. Adding staff (invite code) is still open.
 
 ## Changelog (done)
+
+- **2026-12-12** — Fixed the phone box. While testing People I found two annoyances: editing a number I'd already typed was awkward (the cursor jumped to the end), and I could save a US number without its country code. Now there is a country picker (United States by default, with the full list of countries), the box leaves my text alone while I type and tidies it when I leave, a pasted number that starts with + picks the right country, and a number with too many digits is refused with a message instead of being quietly cut. I typed three of the functions myself: one that splits a saved number back into country and number, one that checks a number is complete, and one that works out what someone meant when they pasted an international number. The tests found one real bug (a saved UK number would have shown "Guernsey" in the picker), which is fixed.
 
 - **2026-12-09** — Built child profiles: the owner can add a person (a child, resident or participant) with their date of birth and one contact (name, phone with country code, and an optional email), edit them, archive them and bring them back. I decided where the data lives (under the organization), what to store (no free-text notes yet, because that is where health details end up) and that nothing is deleted until check-in exists. The phone box adds dashes as you type and shows exactly what will be saved. Everything is checked twice, once in the browser to help the person and once by the security rules, which are the real lock. I broke the rules and the code on purpose 24 ways and every break was caught except one extra safety line that other rules already cover. I also tried it in a browser against the local emulators, including a database that goes down, a damaged record and an account that isn't an owner. I typed three pieces myself (the owner rules and people rules, the phone and email checks, and the save functions) and they passed review. Still to do: publish the rules before merging, and a real-project test.
 
@@ -118,3 +121,7 @@
 - **A timeout is not a failure.** When the database was unreachable the save gave up after 15 seconds and said it couldn't confirm, but after reconnecting the write did go through. So the message says to check the list first, and the list shows the person as "Saving…".
 - **Dates are not times.** A birth date is stored as plain text because a timestamp would shift by a day in some time zones.
 - **Don't trust a green test.** A test of mine failed because my expectation was wrong, not the code. It taught me a real limit: a phone number typed without its country code can't be told apart from a short foreign number.
+- **Ambiguity is a design problem, not a typing problem.** A ten-digit number without a country code could be a mistyped US number or a real number from another country (Denmark's are eight digits plus its code). No amount of cleverness in the text box can tell them apart, so the fix was to ask: the country picker removes the guess.
+- **A saved value should be reversible.** To edit a saved number we have to split it back into country and number. That only works because no calling code is the beginning of another one, so I wrote a test that proves it.
+- **Don't change what the user typed while they're typing.** The cursor jump came from rewriting the text on every keystroke. Doing the tidy-up when the box is left is simpler than trying to put the cursor back.
+- **When two countries share a code, pick one on purpose.** Guernsey, Jersey, the Isle of Man and the UK all start with 44. Without an explicit choice, the first one alphabetically won.
