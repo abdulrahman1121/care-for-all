@@ -13,7 +13,10 @@
 - [ ] Pick my "new and unique" tool
 - [ ] Interview the childcare operators I know (questions are in the brainstorm summary)
 - [x] Decide the org-type architecture (shared core plus pluggable modules, 2026-12-06)
-- [ ] Child profiles (the real People module), then check-in (staff tap a child's name on a shared tablet), then voice logging
+- [ ] Child profiles: built, waiting for my typed pieces, review and merge (see In Progress)
+- [ ] Check-in (staff tap a child's name on a shared tablet), then voice logging
+- [ ] Notes about a person (allergies and so on): its own design later, because free text is the most sensitive data
+- [ ] Permanently deleting a person, once check-in exists
 - [ ] Decide where to host the backend (AWS is the plan) and how to keep its service-account key secret
 - [ ] Phase 1: org signup with type selection, child profiles, classrooms, staff accounts, kiosk check-in/out, manual activity logging
 - [ ] Phase 2: voice logging and a daily summary for parents
@@ -22,10 +25,12 @@
 
 ## In Progress
 
-- The photo fade-in on `feat/photo-fade-in` (code and docs committed on the branch; not pushed or merged yet)
-- Next: child profiles as the real People module, then check-in, then voice logging. Adding staff (invite code) is still open.
+- Child profiles on `feat/child-profiles`: built, tested and my three pieces typed and reviewed; rules published in the Firebase console (his report); next: commit, push, PR and squash merge
+- Next: check-in, then voice logging. Adding staff (invite code) is still open.
 
 ## Changelog (done)
+
+- **2026-12-09** — Built child profiles: the owner can add a person (a child, resident or participant) with their date of birth and one contact (name, phone with country code, and an optional email), edit them, archive them and bring them back. I decided where the data lives (under the organization), what to store (no free-text notes yet, because that is where health details end up) and that nothing is deleted until check-in exists. The phone box adds dashes as you type and shows exactly what will be saved. Everything is checked twice, once in the browser to help the person and once by the security rules, which are the real lock. I broke the rules and the code on purpose 24 ways and every break was caught except one extra safety line that other rules already cover. I also tried it in a browser against the local emulators, including a database that goes down, a damaged record and an account that isn't an owner. I typed three pieces myself (the owner rules and people rules, the phone and email checks, and the save functions) and they passed review. Still to do: publish the rules before merging, and a real-project test.
 
 - **2026-12-08** — Photos on the marketing pages now fade in over a soft grey box instead of popping in late. The cause: the page is built by JavaScript, and the browser only learns about a photo after that script has run, so the photo download starts after the text is already on screen. I chose the fade (option B) over a full-screen loading screen, and I'm not recompressing the photos or changing cache headers. I typed the load logic in `Photo.tsx` myself. The agent tested it in a scratch copy with slow photos (the box shows at once, the photo fades in when it arrives), a photo that fails (the placeholder shows, no broken icon), and a cached photo (no flash). On Slow 4G in my own Chrome I saw the grey box. I tried to block a photo in DevTools to see the placeholder myself, but I blocked the `?import` request by mistake and blanked the app until I removed the rule, so the failure case is proven only by the agent's test. Not tried: Safari, Firefox, the live site.
 
@@ -82,6 +87,9 @@
 - **Photos fade in over a grey box; no loading screen.** A loading screen would hide text that is readable right away to cover a delay of a split second, and it needs a timeout so one failed photo can't hang the page. I'm not compressing the marketing photos and not adding long cache headers (Chrome already re-checks cheaply with a 304). The cost: the text still arrives before the photos, so it's smoother, not simultaneous.
 - **Backend is local only for now.** The live site can't use backend features until I host it. Maven, the Firebase Admin SDK for token checks, Java 25 and Spring Boot 4.2.0 are my choices.
 - **Check-in by tapping a name on a shared tablet.** Build order: skeleton, child profiles, check-in, voice.
+- **People are stored under the organization, in a collection called `people`.** One module and one data shape work for every kind of care, and only the screen words change. Nothing can be deleted yet, only archived.
+- **A contact needs a name and a phone number; the email is optional.** Phone numbers are accepted from any country and checked by length, so a US number typed without its leading 1 slips through as a foreign number. The form warns about it, but it is a known weakness.
+- **Notes come later.** Free text is where allergies and health details end up, and security rules can't tell what someone typed, so it needs its own design.
 - **The privacy page must stay true.** It lists only what the site collects today, and I update it whenever a new feature collects something new (child profiles will).
 - **Vercel for hosting.** Free GitHub accounts can't use Pages on a private repo, and Vercel serves the site from the root.
 - Open: Which unique tool? Offline-first in Phase 1 or later? What the next deliverable has to show, and by when?
@@ -104,3 +112,9 @@
 - **A test that can't fail proves nothing.** I broke the security code on purpose in four ways and each time a specific test went red. One of my first tests for forged signatures was too weak, so I replaced it and wrote down what the emulator can't prove.
 - **Never trust a stored id.** `orgId` in a user's document is something they wrote themselves, so the backend only treats it as a place to look, checks it against a strict pattern before building a path, and then requires the membership document.
 - **A safety net for a dangerous shortcut.** The emulator accepts unsigned tokens, so the service refuses to start in production if an emulator setting is present.
+- **Check the same thing twice, in two places.** The browser checks help a person fix a typo, but anyone can skip the form, so the security rules repeat the checks. I wrote a test that reads the patterns out of the rules and compares them with the browser's.
+- **Tests that never fail prove nothing, again.** I weakened the rules and the code 24 ways. One safety line was not caught, and that was honest information: another line already did the same job.
+- **A retry must not create a second person.** The new person's id is made once when the form opens and reused, so pressing Save twice, or retrying after a timeout, can only ever touch the same record.
+- **A timeout is not a failure.** When the database was unreachable the save gave up after 15 seconds and said it couldn't confirm, but after reconnecting the write did go through. So the message says to check the list first, and the list shows the person as "Saving…".
+- **Dates are not times.** A birth date is stored as plain text because a timestamp would shift by a day in some time zones.
+- **Don't trust a green test.** A test of mine failed because my expectation was wrong, not the code. It taught me a real limit: a phone number typed without its country code can't be told apart from a short foreign number.

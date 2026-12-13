@@ -24,7 +24,7 @@ flowchart LR
     end
 
     SPA -- "sign in / sign up" --> Auth
-    SPA -- "read and write directly" --> Rules --> FS
+    SPA -- "read and write directly (organizations, people)" --> Rules --> FS
     SPA -. "planned: calls with the sign-in token" .-> Filter
     Filter --> Org
     Filter -. "checks the token's signature with Google's public keys" .-> Auth
@@ -114,15 +114,53 @@ sequenceDiagram
 
 **Known limit (do not assume otherwise).** The Firebase Auth emulator does not check token signatures, so the local tests prove the sorting of failures and the permission logic, but a forged signature can only be proven against real Firebase. The startup guard refuses to run in production with an emulator setting, so the unsigned-token shortcut can not be switched on by mistake.
 
-## 4. Data model
+## 4. Adding and changing a person (built on branch)
+
+The People module, on `feat/child-profiles`. The browser writes straight to Firestore, so the security rules are the only lock here; the Java backend is not involved.
+
+```mermaid
+sequenceDiagram
+    actor O as Owner
+    participant S as React app
+    participant F as Firestore (rules enforced)
+
+    O->>S: opens "Add a child"
+    Note over S: the person's id is made now and reused on every retry
+    O->>S: fills in the person and the contact, presses Save
+    S->>S: check names, date, phone, email in the browser
+    alt something is wrong
+        S-->>O: message under each field, nothing is sent
+    else all fields valid
+        S->>F: set organizations/org/people/id (server times, archived false)
+        Note over F: rules: caller is the owner, exact field list, names, real past date, phone and email patterns
+        alt accepted
+            F-->>S: ok, the live list updates
+            S-->>O: back to the list
+        else refused (not the owner, or invalid data)
+            F--xS: permission-denied
+            S-->>O: message, form kept as typed
+        else offline or no answer for 15 s
+            S-->>O: "we couldn't confirm it was saved", form kept
+            Note over S,F: the write may still commit later, so the list shows the person as Saving and a retry with the same id can not create a second person
+        end
+    end
+```
+
+**What to notice.**
+
+- **Two layers check the same patterns.** The browser's checks help the person; the rules are the real lock, because anyone can send their own requests. A drift test compares the browser's phone and email patterns with the ones in `firestore.rules`.
+- **One update rule covers editing, archiving and restoring.** The whole record must still be valid after the change and `createdAt` can not change. Nothing can be deleted yet (delete comes after check-in exists).
+- **A removed email is deleted from the record**, not left as an empty value.
+
+## 5. Data model
 
 ```mermaid
 erDiagram
     USER ||--o| ORGANIZATION : "orgId (set once)"
     ORGANIZATION ||--|{ MEMBER : has
     USER ||--o{ MEMBER : "is"
-    ORGANIZATION ||--o{ CHILD : "planned"
-    CHILD ||--o{ CHECKIN : "planned"
+    ORGANIZATION ||--o{ PERSON : "has (built on branch)"
+    PERSON ||--o{ CHECKIN : "planned"
 
     USER {
         string uid "users/uid (built)"
@@ -142,8 +180,18 @@ erDiagram
         string role "owner is the only role so far"
         timestamp createdAt
     }
-    CHILD {
-        string id "planned: child profiles"
+    PERSON {
+        string id "organizations/orgId/people/id (built on branch)"
+        string firstName "1 to 50 characters"
+        string lastName
+        string dateOfBirth "text YYYY-MM-DD, a real date, not in the future"
+        string contactFirstName "guardian or emergency contact"
+        string contactLastName
+        string contactPhone "stored as +12069871243"
+        string contactEmail "optional, left out when empty"
+        bool archived "archive hides, nothing is deleted"
+        timestamp createdAt
+        timestamp updatedAt
     }
     CHECKIN {
         string id "planned: check-in events"
@@ -157,13 +205,15 @@ erDiagram
 | `users/{uid}` | only that person; `orgId` can be set once | reads it, never writes |
 | `organizations/{id}` | members read one by id, nobody lists; create once; no updates or deletes | reads it after checking membership in Java |
 | `organizations/{id}/members/{uid}` | created together with the organization; no updates or deletes | reads it to decide access |
+| `organizations/{id}/people/{personId}` (built on branch) | any member reads; only the owner creates or updates; nobody deletes | not used yet |
 | everything else | denied | n/a |
 
 The module ids and care types exist in two places, `frontend/src/data/modules.ts` and `firestore.rules`, and now also in the backend's `FirestoreOrganizationLookup`. Keep all three in sync.
 
-## 5. Planned flows (not built, not drawn as if they were)
+## 6. Planned flows (not built, not drawn as if they were)
 
-- **Child profiles** (the real People module): rules, frontend, privacy page update.
+- **Deleting a person for good:** deliberately left until check-in exists, because deleting must decide what happens to that person's check-ins.
+- **Staff accounts or a limited kiosk session:** only the owner role exists, so staff can not use the app yet.
 - **Check-in** (staff tap a child's name on a shared tablet): Firestore offline cache, an idempotent event id made on the device so a retry never records twice, and rules for who may write.
 - **Voice logging**: speech to text, turning the sentence into structured entries, a staff confirmation step before anything is saved, consent and retention rules.
 - **Hosting the backend and its service-account key**: undecided (AWS is the plan).

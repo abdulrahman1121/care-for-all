@@ -2,6 +2,14 @@
 
 Newest first. Each entry says what changed, why, and links to the matching row of the Decisions Log in [`../CLAUDE.md`](../CLAUDE.md).
 
+## 2026-12-09: People module, child profiles (branch `feat/child-profiles`, not merged yet)
+
+- **What:** `organizations/{orgId}/people/{personId}` documents (name, date of birth, and one contact with name, phone and optional email) with add, edit, archive and restore in the People module. Rules: any member reads, only the owner writes, nobody deletes; one update rule covers edit, archive and restore.
+- **Why:** check-in and voice logging both need people to exist first. The collection is called `people` (not `children`) so the same module and data work for every kind of care; the screen wording changes with the care type.
+- **Decisions:** stored under the organization; contact is a name plus a required phone and optional email; phone is stored normalized (`+12069871243`) and shown with dashes; editing is included; archive now, permanent delete after check-in. The Java backend is not involved, the rules are the only lock.
+- **Consequence to remember:** the module ids, care types and these field limits now live in `modules.ts`, `firestore.rules` and the backend lookup (organization data only); the phone and email patterns live in `contact.ts` and `firestore.rules`.
+- Decisions Log: "2026-12-09" rows.
+
 ## 2026-12-07: Java backend skeleton (branch `feat/backend-skeleton`, not merged yet)
 
 - **What:** a Spring Boot service in `backend/` that verifies a Firebase sign-in token on every request and answers three endpoints: `GET /api/health` (public), `GET /api/me`, `GET /api/organization`. It reads Firestore with the Firebase Admin SDK.
