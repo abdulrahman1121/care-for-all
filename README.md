@@ -10,14 +10,15 @@ This is a learning project and it is early. The README says plainly what works t
 
 - **Marketing site:** a home page ("Who do you care for?") and one page per care type (`/childcare`, `/senior-care`, `/disability-support`), with real photos (credits are on the pages and in `frontend/src/assets/photos/CREDITS.md`).
 - **Accounts:** sign up and sign in with email and password or Google (the owner reports email sign-in works; the Google round trip is not independently verified), an account page, sign out, and password reset on our own pages (`/forgot-password`, `/reset-password`).
-- **Organizations and modules:** a new account registers its organization (name and kind of care) at `/organization/new`, then lands in the signed-in app at `/app`, whose menu is built from the modules its organization has turned on (two placeholder modules for now). Only the owner exists; staff are not built.
+- **Organizations and modules:** a new account registers its organization (name and kind of care) at `/organization/new`, then lands in the signed-in app at `/app`, whose menu is built from the modules its organization has turned on (Overview is a placeholder; People is real, see below). Only the owner exists; staff are not built.
 - **Java backend skeleton** (branch `feat/backend-skeleton`, runs on my machine only): a Spring Boot service in `backend/` that checks the caller's Firebase sign-in token and answers `GET /api/health`, `GET /api/me` and `GET /api/organization`. The live site does not use it yet.
+- **People** (branch `feat/child-profiles`, not merged yet): the owner can add, edit, archive and restore the people the organization cares for (children, residents or participants) and one contact for each (name, phone with country code, optional email). Phone numbers and emails are checked in the browser and again by the security rules. Nothing can be deleted yet.
 - **Privacy page** (`/privacy`) describing what the site really collects today.
 - **Early access form** (`/early-access`): the form exists, but it is **not connected to anything yet**. Its submit button is disabled and a notice says so.
 
 ## What is not built yet
 
-Attendance, child profiles, staff and invites, offline kiosk check-in, voice logging and pattern-change alerts are planned, not built. The two modules in the app are placeholders. The backend is only a skeleton and is not hosted anywhere, so the live site does not use it. Today the browser talks directly to Firebase, and Firestore security rules protect the data. Check-in and voice logging are the next two features (see `CLAUDE.md`).
+Attendance, staff and invites, offline kiosk check-in, voice logging, deleting a person for good, and pattern-change alerts are planned, not built. The Overview module is a placeholder. The backend is only a skeleton and is not hosted anywhere, so the live site does not use it. Today the browser talks directly to Firebase, and Firestore security rules protect the data. Check-in and voice logging are the next two features (see `CLAUDE.md`).
 
 ## Stack
 
