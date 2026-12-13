@@ -4,7 +4,7 @@ import { useAuth } from "../auth/AuthContext.tsx";
 import PersonForm from "../components/PersonForm.tsx";
 import type { CareType } from "../data/modules.ts";
 import { authErrorMessage } from "../lib/authErrors.ts";
-import { formatPhone } from "../lib/contact.ts";
+import { formatStoredPhone } from "../lib/contact.ts";
 import { firebase } from "../lib/firebase.ts";
 import { parsePerson, type Person } from "../lib/person.ts";
 import { addPerson, newPersonId, setPersonArchived, updatePerson } from "../lib/savePerson.ts";
@@ -187,7 +187,7 @@ export default function People() {
                         <span className="font-bold">{words.contact}:</span> {person.contactFirstName} {person.contactLastName}
                       </p>
                       <p className="text-ink-soft">
-                        +{formatPhone(person.contactPhone.slice(1))}
+                        {formatStoredPhone(person.contactPhone)}
                         {person.contactEmail ? <> · {person.contactEmail}</> : null}
                       </p>
                     </div>

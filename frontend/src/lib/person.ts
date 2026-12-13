@@ -1,4 +1,5 @@
-import { isEmailShaped, phoneDigits, toStoredPhone } from "./contact.ts";
+import { interpretTypedPhone, isEmailShaped, maxNationalDigits, nationalDigits, toStoredPhone, tooManyDigits } from "./contact.ts";
+import { dialCodeOf } from "./countries.ts";
 
 export const NAME_MAX = 50; // keep in sync with firestore.rules
 export const EARLIEST_BIRTH_YEAR = 1900; // keep in sync with firestore.rules
@@ -28,7 +29,8 @@ export interface PersonForm {
   dateOfBirth: string;
   contactFirstName: string;
   contactLastName: string;
-  contactPhone: string;
+  contactCountry: string; // the picker's country id ("US"), "" for Other
+  contactPhone: string; // the number as typed, without the country code
   contactEmail: string;
 }
 
@@ -50,12 +52,16 @@ function isRealPastDate(text: string, today: string): boolean {
   return real && text <= today;
 }
 
-function phoneProblem(text: string): string {
-  const digits = phoneDigits(text);
-  if (digits.length === 0) return "Please enter a phone number, starting with the country code (for example 1 for the US).";
-  if (digits.startsWith("0")) return "Start with the country code (for example 1 for the US), not 0.";
-  if (digits.startsWith("1")) return "US and Canada numbers are 1, then a 3-digit area code (not starting with 0 or 1) and 7 more digits.";
-  return "That doesn't look like a complete phone number. Include the country code; it should be 8 to 15 digits in total.";
+function phoneProblem(code: string, text: string): string {
+  if (nationalDigits(text).length === 0) return "Please enter a phone number.";
+  if (tooManyDigits(code, text)) {
+    return code === "1"
+      ? "That has too many digits. A US or Canada number is exactly 10: a 3-digit area code and 7 more."
+      : `That has too many digits. After +${code} there can be at most ${maxNationalDigits(code)}.`;
+  }
+  if (code === "1") return "US and Canada numbers are exactly 10 digits: a 3-digit area code (not starting with 0 or 1) and 7 more.";
+  if (code === "") return "Choose the country, or start the number with + and its country code.";
+  return "That doesn't look like a complete phone number. Including the country code it should be 8 to 15 digits.";
 }
 
 function nameProblem(value: string, label: string): string | null {
@@ -84,8 +90,10 @@ export function validateDetails(form: PersonForm, today: string = todayUtc()): V
   if (!isRealPastDate(form.dateOfBirth, today)) {
     errors.dateOfBirth = "Please choose a real date of birth that is not in the future.";
   }
-  const phone = toStoredPhone(form.contactPhone);
-  if (!phone) errors.contactPhone = phoneProblem(form.contactPhone);
+  // Work out what was meant first (a pasted "+44 ..." brings its own country), then check it strictly.
+  const typed = interpretTypedPhone(dialCodeOf(form.contactCountry), form.contactPhone);
+  const phone = toStoredPhone(typed.code, typed.text);
+  if (!phone) errors.contactPhone = phoneProblem(typed.code, typed.text);
   const email = form.contactEmail.trim();
   if (email.length > 0 && !isEmailShaped(email)) {
     errors.contactEmail = "That doesn't look like an email address (for example name@example.com).";

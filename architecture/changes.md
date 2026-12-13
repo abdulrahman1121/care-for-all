@@ -2,6 +2,14 @@
 
 Newest first. Each entry says what changed, why, and links to the matching row of the Decisions Log in [`../CLAUDE.md`](../CLAUDE.md).
 
+## 2026-12-12: Phone number input (branch `fix/phone-input`, not merged yet)
+
+- **What:** the phone box now has a country picker (default US/Canada, the full list) and a number box that is left alone while typing and tidied when you leave it. Too many digits is an error, never silently cut. A pasted `+44 ...` picks the country.
+- **Why:** two problems found while testing People: the cursor jumped when editing the middle of a number, and a US number without its leading 1 was saved as a foreign number (the digits alone can not tell them apart).
+- **Data flow:** unchanged. The browser still sends one string, `+<code><digits>`, and `firestore.rules` is not touched. Only the form's two fields (`contactCountry`, `contactPhone`) are new, and they never leave the browser.
+- **Consequence to remember:** the list of calling codes now lives in `frontend/src/lib/countries.ts`; a saved number is split back into country and number by matching the code, so the codes must stay prefix-free (a test checks it).
+- Decisions Log: "2026-12-12" row.
+
 ## 2026-12-09: People module, child profiles (branch `feat/child-profiles`, not merged yet)
 
 - **What:** `organizations/{orgId}/people/{personId}` documents (name, date of birth, and one contact with name, phone and optional email) with add, edit, archive and restore in the People module. Rules: any member reads, only the owner writes, nobody deletes; one update rule covers edit, archive and restore.
