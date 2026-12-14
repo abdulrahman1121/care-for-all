@@ -2,6 +2,14 @@
 
 Newest first. Each entry says what changed, why, and links to the matching row of the Decisions Log in [`../CLAUDE.md`](../CLAUDE.md).
 
+## 2026-12-13: Roster entries and the anonymous guard (branch `feat/roster-and-anonymous-guard`, not merged yet)
+
+- **What:** (1) `organizations/{orgId}/roster/{personId}`: a minimal copy of each person (first name, first character of the last name, archived, updatedAt) written in the SAME batch as the person, and required by the rules for every person create and update. (2) `signedIn()` in `firestore.rules` now refuses Firebase's `anonymous` provider.
+- **Why:** step 1 of four toward the shared-tablet check-in. A tablet must be able to list who is enrolled without being able to read birth dates and contact details (rules cannot hide fields inside one document, so the tablet gets its own small collection). Anonymous sign-in is how a tablet will get an identity later, and without the guard anyone with the public web config could make an anonymous identity and create junk profiles and organizations.
+- **Data flow:** every person save is now one two-document batch (before: one document). The rules compare the roster entry with the person after the write (`getAfter`) and require the roster's `updatedAt` to be this write's server time, so a roster entry can neither drift nor be a stale leftover. A save the rules refuse writes neither document.
+- **Consequences to remember:** the roster initial uses the first character as JavaScript sees it, and the rules engine counts UTF-16 units, so `isInitialOf()` accepts one unit or exactly one two-unit character (proved in the emulator, not on the real service). People saved before this change have no roster entry until they are edited, archived or restored once. Deploy order: publish the rules and merge the frontend close together, because the new rules refuse the old frontend's person writes and the new frontend's writes need the new rules.
+- Decisions Log: "2026-12-13" rows.
+
 ## 2026-12-12: Phone number input (branch `fix/phone-input`, not merged yet)
 
 - **What:** the phone box now has a country picker (default US/Canada, the full list) and a number box that is left alone while typing and tidied when you leave it. Too many digits is an error, never silently cut. A pasted `+44 ...` picks the country.
