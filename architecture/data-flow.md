@@ -156,6 +156,31 @@ sequenceDiagram
 - **Existing people saved before the roster have no entry** until they are edited, archived or restored once (each of those writes the entry).
 - **Anonymous sign-ins are refused by the rules (built on branch).** `signedIn()` now rejects the Firebase `anonymous` provider, so when anonymous sign-in is switched on for shared tablets (a later branch), a stranger with the public web config still cannot create profiles or organizations.
 
+## 4b. Pairing a shared tablet (built on branch `feat/kiosk-pairing`)
+
+```mermaid
+sequenceDiagram
+    participant T as Tablet (/kiosk, its own anonymous identity)
+    participant FS as Firestore (rules)
+    participant O as Owner (signed in, Check-in module)
+
+    T->>FS: sign in anonymously (named Firebase app "kiosk")
+    T->>FS: create pairingCodes/{code} = {kioskUid, createdAt = server time}
+    FS-->>T: refused if the code already exists (tablet picks another)
+    Note over T: shows the code, e.g. DQTK-B2VX, and watches kiosks/{its uid}
+    O->>FS: get pairingCodes/{typed code}
+    O->>FS: ONE batch: create kiosks/{kioskUid} {orgId, name, code, createdBy}, delete pairingCodes/{code}
+    FS-->>O: refused unless the owner owns orgId, the code is less than 15 minutes old and belongs to that uid
+    FS-->>T: kiosks/{its uid} appears, so the tablet is paired
+    T->>FS: read organizations/{orgId}/roster (allowed only while its kiosk document exists)
+    O->>FS: later: delete kiosks/{kioskUid} (revoke)
+    FS-->>T: the document disappears, roster reads are refused, the screen shows a new code
+```
+
+**What it shows.** A tablet has no account, so it proves nothing about itself except a random anonymous uid. The 8-character code is a short-lived bearer secret shown only on the tablet's own screen: whoever types it in an owner's app pairs that tablet to that owner's organization. Everything is enforced by the security rules (no backend involved): the code is made only by an anonymous identity for itself, can be created but never overwritten, expires 15 minutes after the server stamped it, and pairing needs one batch that creates the kiosk document and removes the code. The kiosk document id is the tablet's uid, so a tablet belongs to one organization; revoking is deleting that document, and every rule that lets a tablet read something checks that the document still exists.
+
+**Failure handling (built).** A taken code is skipped and a fresh one is tried; a code that is not found, expired or already used gives the owner a specific message and the form keeps what was typed; a pairing that cannot be confirmed in 15 seconds says so; a revoked tablet drops back to a new code with an explanation; damaged roster or kiosk records are skipped and counted.
+
 ## 5. Data model
 
 ```mermaid
@@ -166,6 +191,8 @@ erDiagram
     ORGANIZATION ||--o{ PERSON : "has (built)"
     PERSON ||--o| ROSTER_ENTRY : "mirrored in the same batch (built on branch)"
     PERSON ||--o{ CHECKIN : "planned"
+    ORGANIZATION ||--o{ KIOSK : "paired tablets (built on branch)"
+    KIOSK ||--o| PAIRING_CODE : "consumed when paired"
 
     USER {
         string uid "users/uid (built)"
@@ -205,6 +232,19 @@ erDiagram
         bool archived "equals the person's archived flag"
         timestamp updatedAt "server time of the batch that wrote it"
     }
+    KIOSK {
+        string id "kiosks/tabletUid (top level, the tablet's anonymous uid) (built on branch)"
+        string orgId "the organization it belongs to"
+        string name "1 to 40 characters"
+        string code "the pairing code that was used"
+        timestamp createdAt "server time"
+        string createdBy "the owner who approved it"
+    }
+    PAIRING_CODE {
+        string id "pairingCodes/code, 8 characters, no 0 O 1 I (built on branch)"
+        string kioskUid "the tablet that made it"
+        timestamp createdAt "server time; valid for 15 minutes"
+    }
     CHECKIN {
         string id "planned: check-in events"
     }
@@ -219,15 +259,18 @@ erDiagram
 | `organizations/{id}/members/{uid}` | created together with the organization; no updates or deletes | reads it to decide access |
 | `organizations/{id}/people/{personId}` (built) | any member reads; only the owner creates or updates; nobody deletes | not used yet |
 | `organizations/{id}/roster/{personId}` (built on branch) | any member reads; only the owner writes, only together with the matching person; nobody deletes | not used yet |
+| `organizations/{id}/roster/{personId}` also by a paired tablet (built on branch) | a tablet whose `kiosks/{uid}` document names this organization may read, never write | not used yet |
+| `pairingCodes/{code}` (built on branch) | an anonymous identity creates its own, never overwrites; any real signed-in person reads by exact id; never listed; deleted only in the pairing batch | not used |
+| `kiosks/{tabletUid}` (built on branch) | the tablet reads its own; the organization's owner creates (with a valid code), lists and deletes; no updates | not used |
 | everything else | denied | n/a |
 
-Anonymous Firebase identities are refused everywhere above (built on branch). The next branch gives a paired shared tablet its own narrow read access to the roster.
+Anonymous Firebase identities are refused by every rule except the tablet rules above (the guard from the previous branch stays).
 
 The module ids and care types exist in two places, `frontend/src/data/modules.ts` and `firestore.rules`, and now also in the backend's `FirestoreOrganizationLookup`. Keep all three in sync.
 
 ## 6. Planned flows (not built, not drawn as if they were)
 
-- **Shared-tablet check-in (planned, three more branches):** a tablet signs in anonymously, shows a pairing code, the owner approves it (`kiosks/{tabletUid}`), the tablet reads only the roster and writes immutable check-in events (server time plus the tablet's own clock reading as a label), with Firestore's offline cache in a separate Firestore instance used only by the kiosk, and later a service worker so the page itself loads offline. Not drawn yet: it is not built.
+- **Shared-tablet check-in (pairing is built, see 4b; two more branches planned):** the tablet writes immutable check-in events (server time plus the tablet's own clock reading as a label), with Firestore's offline cache in a separate Firestore instance used only by the kiosk, and later a service worker so the page itself loads offline. Not drawn yet: it is not built.
 
 - **Deleting a person for good:** deliberately left until check-in exists, because deleting must decide what happens to that person's check-ins.
 - **Staff accounts or a limited kiosk session:** only the owner role exists, so staff can not use the app yet.
