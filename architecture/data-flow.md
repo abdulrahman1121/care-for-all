@@ -472,6 +472,38 @@ Anonymous Firebase identities are refused by every rule except the tablet rules 
 
 The module ids and care types exist in two places, `frontend/src/data/modules.ts` and `firestore.rules`, and now also in the backend's `FirestoreOrganizationLookup`. Keep all three in sync.
 
+## 7. Where things run (deployment view)
+
+```mermaid
+flowchart LR
+    subgraph Browser
+      APP[React app]
+      TAB[Shared tablet page /kiosk]
+    end
+    subgraph Vercel
+      STATIC[Static site, built from main - built]
+    end
+    subgraph Firebase
+      AUTH[Authentication - built]
+      FS[(Firestore plus security rules - built)]
+    end
+    subgraph Host to be chosen
+      API[Java API in a container, Dockerfile built, NOT hosted]
+    end
+    SPEECH[Browser maker speech service - outside CareForAll]
+
+    STATIC --> APP
+    APP -->|sign-in, reads and writes under the rules| FS
+    APP --> AUTH
+    TAB -->|anonymous sign-in, roster, check-ins| FS
+    APP -->|ID token, only for Interpret and Patterns - planned until hosted| API
+    API -->|Admin SDK, read only, bypasses the rules| FS
+    API -->|verifies ID tokens| AUTH
+    APP -.->|Dictate: audio goes here, text comes back| SPEECH
+```
+
+**What it shows.** The website and the tablet page talk to Firebase directly, and the security rules are the lock. The Java API is the only part that is not live: it reads Firestore with the Admin SDK (which ignores the rules, so its own membership check is the lock) and only the two backend features depend on it. The speech service is drawn because the voice really does leave the device there. Nothing in this diagram is a "planned" box except the browser-to-API arrow, which exists in the code but has no host to point at yet. Details and the go-live order are in `DEPLOY.md`.
+
 ## 6. Planned flows (not built, not drawn as if they were)
 
 - **Notifications about observations (email or push):** not built; the owner sees observations only when opening Patterns.
