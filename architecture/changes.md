@@ -2,6 +2,14 @@
 
 Newest first. Each entry says what changed, why, and links to the matching row of the Decisions Log in [`../CLAUDE.md`](../CLAUDE.md).
 
+## 2026-12-14: Backend log interpreter (branch `feat/backend-log-interpreter`)
+
+- **What:** `POST /api/logs/parse` turns a free-text note into proposed structured entries (person, category, tone, nap minutes). New backend pieces: `OrgDataReader` (reads people with caps, timeouts and junk-skipping, behind an interface), `MemberResolver` (the shared "which organization is the caller in" step), `ApiExceptionHandler`, and the `LogInterpreter` interface with a deterministic `RuleBasedLogInterpreter`.
+- **Why:** step 3 of the MVP chain. Logging by typing and by voice both end in the same box, so one backend endpoint serves both, and it keeps the matching logic out of the browser so an AI interpreter can replace it later.
+- **Data flow:** section 3b of `data-flow.md`. The backend only reads (`people`); the browser saves the confirmed entries itself (next branches).
+- **Consequences to remember:** the Admin SDK ignores Firestore rules, so `MemberResolver` (a Java check) is the only lock on which organization's people are read; names from the roster are sent to our own backend and nowhere else; English only.
+- Decisions Log: "2026-12-14" rows.
+
 ## 2026-12-14: Check-in events and the offline tablet (branch `feat/check-in`)
 
 - **What:** `organizations/{orgId}/checkins/{eventId}` (immutable events), the tablet's tap-to-check-in screen with Firestore's persistent offline cache (only in the kiosk's own Firebase app), the owner's "Today" view with manual check-in/out, and the rules that allow only a paired tablet or the owner to add events.
