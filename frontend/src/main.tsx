@@ -43,6 +43,11 @@ const router = createBrowserRouter([
     ],
   },
   {
+    // The shared-tablet screen: no header or footer, and its own anonymous sign-in (loaded only when opened).
+    path: "/kiosk",
+    lazy: async () => ({ Component: (await import("./pages/Kiosk.tsx")).default }),
+  },
+  {
     // The signed-in app: no marketing links, a slim footer.
     element: <Layout minimal />,
     children: [

@@ -23,3 +23,23 @@ export function lastInitialOf(lastName: string): string {
 export function rosterEntryOf(names: { firstName: string; lastName: string }, archived: boolean): RosterEntry {
   return { firstName: names.firstName, lastInitial: lastInitialOf(names.lastName), archived, updatedAt: serverTimestamp() };
 }
+
+/** One entry of the roster as a shared tablet sees it. */
+export interface RosterPerson {
+  id: string;
+  firstName: string;
+  lastInitial: string;
+  archived: boolean;
+}
+
+/*
+  Turns a stored roster document into a RosterPerson, or null if it is damaged. The tablet shows only
+  names, so a record with a missing or wrong-typed field is skipped (and counted by the caller) rather than shown half-empty.
+*/
+export function parseRosterPerson(id: string, data: Record<string, unknown>): RosterPerson | null {
+  const { firstName, lastInitial, archived } = data;
+  if (typeof firstName !== "string" || firstName.trim() === "") return null;
+  if (typeof lastInitial !== "string") return null;
+  if (typeof archived !== "boolean") return null;
+  return { id, firstName, lastInitial, archived };
+}

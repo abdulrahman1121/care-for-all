@@ -31,6 +31,10 @@ export const moduleRegistry = {
     label: { childcare: "Children", "senior-care": "Residents", "disability-support": "Participants" },
     Page: lazy(() => import("../modules/People.tsx")),
   },
+  checkin: {
+    label: { childcare: "Check-in", "senior-care": "Check-in", "disability-support": "Check-in" },
+    Page: lazy(() => import("../modules/CheckIn.tsx")),
+  },
 } satisfies Record<string, ModuleDef>;
 
 export type ModuleId = keyof typeof moduleRegistry;
@@ -42,10 +46,18 @@ export function isModuleId(value: unknown): value is ModuleId {
 
 /** What a new organization of each kind starts with. */
 export const defaultModules: Record<CareType, ModuleId[]> = {
-  childcare: ["overview", "people"],
-  "senior-care": ["overview", "people"],
-  "disability-support": ["overview", "people"],
+  childcare: ["overview", "people", "checkin"],
+  "senior-care": ["overview", "people", "checkin"],
+  "disability-support": ["overview", "people", "checkin"],
 };
+
+/*
+  Modules every organization gets even if its stored list does not include them. Organizations cannot be edited
+  after they are created (the rules forbid it), so an organization made before a module existed would never see it.
+  Adding the id here shows it to everyone without a data migration. When owners can switch modules on and off,
+  this list is the thing to replace.
+*/
+export const coreModules: readonly ModuleId[] = ["checkin"];
 
 /*
   Turns whatever is stored in the database into the modules we can really show.
