@@ -2,8 +2,10 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // A real person's account. Firebase "anonymous" sign-ins (used later for shared tablets) are NOT accepted
+    // here, so a stranger who makes an anonymous identity cannot create profiles or organizations.
     function signedIn() {
-      return request.auth != null;
+      return request.auth != null && request.auth.token.firebase.sign_in_provider != 'anonymous';
     }
 
     // Is this person a member of this organization?
@@ -16,6 +18,14 @@ service cloud.firestore {
     function isOwner(orgId) {
       return isMember(orgId)
         && get(/databases/$(database)/documents/organizations/$(orgId)/members/$(request.auth.uid)).data.role == 'owner';
+    }
+
+    // Is `initial` the first character of this last name? The rules language counts text in UTF-16 units (like
+    // JavaScript's .length), so a character outside the basic plane (rare CJK characters, emoji) takes 2 units:
+    // accept the first unit, or exactly one such two-unit character. A two-letter "initial" is never accepted.
+    function isInitialOf(lastName, initial) {
+      return lastName.trim()[0:1] == initial
+        || (initial.matches('^[\\x{10000}-\\x{10FFFF}]$') && lastName.trim()[0:2] == initial);
     }
 
     // A name: text, not blank, at most 50 characters.
@@ -121,10 +131,22 @@ service cloud.firestore {
             && data.archived is bool;
         }
 
+        // The roster entry for this person must be written in the SAME batch and must match what this write
+        // leaves behind: its updatedAt is this write's server time, which proves it is not an old leftover.
+        function rosterInSync() {
+          let rosterPath = /databases/$(database)/documents/organizations/$(orgId)/roster/$(personId);
+          return existsAfter(rosterPath)
+            && getAfter(rosterPath).data.updatedAt == request.time
+            && getAfter(rosterPath).data.firstName == request.resource.data.firstName
+            && isInitialOf(request.resource.data.lastName, getAfter(rosterPath).data.lastInitial)
+            && getAfter(rosterPath).data.archived == request.resource.data.archived;
+        }
+
         // Any member can read. Only the owner can add or change people.
         allow get, list: if isMember(orgId);
 
         allow create: if isOwner(orgId)
+          && rosterInSync()
           && validPerson(request.resource.data)
           && request.resource.data.archived == false
           && request.resource.data.createdAt == request.time
@@ -132,11 +154,30 @@ service cloud.firestore {
 
         // Editing, archiving and restoring are all updates: the whole record must still be valid afterwards.
         allow update: if isOwner(orgId)
+          && rosterInSync()
           && validPerson(request.resource.data)
           && request.resource.data.createdAt == resource.data.createdAt
           && request.resource.data.updatedAt == request.time;
 
         // Nothing is ever deleted from here: people are archived instead.
+        allow delete: if false;
+      }
+
+      // A minimal copy of each person for shared tablets: first name, first letter of the last name, archived.
+      // It never holds a birth date or contact details. It can only be written together with the person it
+      // describes, and must match that person exactly, so it cannot drift.
+      match /roster/{personId} {
+        allow get, list: if isMember(orgId);
+
+        allow create, update: if isOwner(orgId)
+          && request.resource.data.keys().hasAll(['firstName', 'lastInitial', 'archived', 'updatedAt'])
+          && request.resource.data.keys().hasOnly(['firstName', 'lastInitial', 'archived', 'updatedAt'])
+          && request.resource.data.updatedAt == request.time
+          && existsAfter(/databases/$(database)/documents/organizations/$(orgId)/people/$(personId))
+          && request.resource.data.firstName == getAfter(/databases/$(database)/documents/organizations/$(orgId)/people/$(personId)).data.firstName
+          && isInitialOf(getAfter(/databases/$(database)/documents/organizations/$(orgId)/people/$(personId)).data.lastName, request.resource.data.lastInitial)
+          && request.resource.data.archived == getAfter(/databases/$(database)/documents/organizations/$(orgId)/people/$(personId)).data.archived;
+
         allow delete: if false;
       }
     }
