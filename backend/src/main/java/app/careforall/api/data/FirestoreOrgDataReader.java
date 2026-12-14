@@ -112,7 +112,7 @@ public class FirestoreOrgDataReader implements OrgDataReader {
                 .whereGreaterThanOrEqualTo("at", toTimestamp(from))
                 .whereLessThanOrEqualTo("at", toTimestamp(to))
                 .orderBy("at", Query.Direction.DESCENDING)
-                .select("personId", "kind", "at")
+                .select("personId", "kind", "clientAt")
                 .limit(checkInsCap + 1));
         boolean truncated = docs.size() > checkInsCap;
         List<CheckInEvent> events = new ArrayList<>();
@@ -120,8 +120,11 @@ public class FirestoreOrgDataReader implements OrgDataReader {
         for (QueryDocumentSnapshot doc : docs.subList(0, Math.min(docs.size(), checkInsCap))) {
             Object personId = doc.get("personId");
             Object kind = doc.get("kind");
-            Object at = doc.get("at");
-            if (!(personId instanceof String p) || p.isBlank() || !(kind instanceof String k) || !KINDS.contains(k) || !(at instanceof Timestamp t)) {
+            // The moment of the tap as the device recorded it. The browser decides "which day" and the order with this same
+            // field (a tap made offline only gets its server time when it syncs), and the rules keep it within 14 days
+            // behind and 5 minutes ahead of the server time. The window above is still chosen by the server time.
+            Object tapped = doc.get("clientAt");
+            if (!(personId instanceof String p) || p.isBlank() || !(kind instanceof String k) || !KINDS.contains(k) || !(tapped instanceof Timestamp t)) {
                 skipped++;
             } else {
                 events.add(new CheckInEvent(p, k, t.toDate().toInstant()));

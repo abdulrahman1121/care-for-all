@@ -155,12 +155,18 @@ class FirestoreOrgDataReaderEmulatorTest {
     }
 
     void checkInDoc(String org, String id, Object personId, Object kind, Object at) throws Exception {
+        checkInDoc(org, id, personId, kind, at, at);
+    }
+
+    void checkInDoc(String org, String id, Object personId, Object kind, Object at, Object clientAt) throws Exception {
         Map<String, Object> data = new HashMap<>();
         data.put("personId", personId);
         data.put("kind", kind);
         data.put("kioskId", "k1");
         data.put("at", at);
-        data.put("clientAt", at);
+        if (clientAt != null) {
+            data.put("clientAt", clientAt);
+        }
         db.document("organizations/" + org + "/checkins/" + id).set(data).get();
     }
 
@@ -266,7 +272,7 @@ class FirestoreOrgDataReaderEmulatorTest {
     }
 
     @Test
-    void readsCheckInsAtTheServerTimeInTheWindowNewestFirst() throws Exception {
+    void readsCheckInsInTheWindowNewestFirst() throws Exception {
         checkInDoc("org1", "a", "p1", "in", ts(NOW.minusSeconds(3600)));
         checkInDoc("org1", "b", "p1", "out", ts(NOW.minusSeconds(1800)));
         checkInDoc("org1", "old", "p1", "in", ts(FROM.minusSeconds(1)));
@@ -278,6 +284,27 @@ class FirestoreOrgDataReaderEmulatorTest {
         assertEquals(NOW.minusSeconds(1800), read.events().get(0).at());
         assertEquals(0, read.skipped());
         assertFalse(read.truncated());
+    }
+
+    @Test
+    void aTapMadeOfflineIsPlacedWhereItHappenedNotWhenItSynced() throws Exception {
+        // tapped 3 hours ago on a tablet that was offline, reached the server only a minute ago
+        checkInDoc("org1", "late", "p1", "in", ts(NOW.minusSeconds(60)), ts(NOW.minusSeconds(3 * 3600)));
+
+        CheckInsRead read = reader.readCheckIns("org1", FROM, NOW);
+
+        assertEquals(1, read.events().size());
+        assertEquals(NOW.minusSeconds(3 * 3600), read.events().get(0).at()); // the tap's own time, not the sync time
+    }
+
+    @Test
+    void aCheckInWithoutTheDeviceTimeIsSkippedAndCounted() throws Exception {
+        checkInDoc("org1", "no-client-time", "p1", "in", ts(NOW.minusSeconds(60)), null);
+
+        CheckInsRead read = reader.readCheckIns("org1", FROM, NOW);
+
+        assertEquals(0, read.events().size());
+        assertEquals(1, read.skipped());
     }
 
     @Test
