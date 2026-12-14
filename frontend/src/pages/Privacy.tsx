@@ -67,6 +67,15 @@ export default function Privacy() {
             from the app.
           </li>
           <li>
+            <strong className="text-ink">Daily log entries, if you use them:</strong> for each entry we store which
+            person it is about, the kind (meal, nap, mood, activity, health, incident or note), how it went (positive,
+            neutral or worth watching), the minutes for a nap, the short text you reviewed and saved, whether it was
+            typed or dictated, when it happened, who saved it and when. Entries are never edited; only the owner can
+            delete one. When you press "Interpret", the note you typed is sent to our own server, which checks the names
+            against your organization's list of people, sends back suggested entries and forgets the note: it is not
+            saved and not written to our logs. Nothing is saved until you check the suggestions and press Save.
+          </li>
+          <li>
             <strong className="text-ink">Your text-size choice,</strong> saved in your own browser only.
           </li>
         </ul>
@@ -76,8 +85,9 @@ export default function Privacy() {
         </p>
         <p>
           <strong className="text-ink">Children and other people you care for:</strong> {site.name} collects only what
-          is listed above, and only what you choose to enter. It does not collect health records, photos, or
-          check-in information yet. Before it does, we will update this page and say exactly what we collect.
+          is listed above, and only what you choose to enter. It does not collect medical records or photos. Daily log
+          entries are free text that you choose to write: please keep them to what the log needs, and do not put
+          diagnoses or other sensitive details in them. Before we collect anything else, we will update this page and say exactly what we collect.
         </p>
       </Section>
 
