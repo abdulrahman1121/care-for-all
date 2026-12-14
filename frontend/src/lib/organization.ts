@@ -1,4 +1,4 @@
-import { enabledModules, isCareType, type CareType, type ModuleId } from "../data/modules.ts";
+import { coreModules, enabledModules, isCareType, type CareType, type ModuleId } from "../data/modules.ts";
 
 export interface Organization {
   id: string;
@@ -17,5 +17,5 @@ export function parseOrganization(id: string, data: Record<string, unknown> | un
   if (!data) return null;
   const { name, type, modules } = data;
   if (typeof name !== "string" || name.length === 0 || !isCareType(type)) return null;
-  return { id, name, type, modules: enabledModules(modules) };
+  return { id, name, type, modules: [...new Set([...enabledModules(modules), ...coreModules])] };
 }

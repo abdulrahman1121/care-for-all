@@ -2,7 +2,15 @@
 
 Newest first. Each entry says what changed, why, and links to the matching row of the Decisions Log in [`../CLAUDE.md`](../CLAUDE.md).
 
-## 2026-12-13: Roster entries and the anonymous guard (branch `feat/roster-and-anonymous-guard`, not merged yet)
+## 2026-12-14: Pairing shared tablets (branch `feat/kiosk-pairing`)
+
+- **What:** two new top-level collections, `pairingCodes/{code}` and `kiosks/{tabletUid}`, and a new route `/kiosk` that runs on its own Firebase app (named "kiosk") with an anonymous identity. A paired tablet may read the organization's roster and nothing else. The owner pairs, lists and removes tablets in the new Check-in module. A new `rules-tests/` folder holds the automated rules tests (this repays the "tests live only in the scratch folder" debt).
+- **Why:** step 2 of four toward shared-tablet check-in. A tablet is not a person, so it gets its own limited identity instead of an owner's login being left on it.
+- **Data flow:** see section 4b of `data-flow.md`. No backend involved: the pairing is enforced entirely by security rules. The new module id `checkin` is shown to every organization (`coreModules`) because organizations cannot be edited after creation.
+- **Consequences to remember:** anonymous sign-in must be switched on in the Firebase console (Authentication, Sign-in method, Anonymous) before pairing works on the real project; anyone with the public web config can create anonymous identities and pairing-code documents (the rules cannot rate-limit, so this is storage spam only; App Check is the later fix); a revoked tablet keeps its anonymous identity but loses every read; the rules must be republished.
+- Decisions Log: "2026-12-14" rows.
+
+## 2026-12-13: Roster entries and the anonymous guard (merged, PR #17)
 
 - **What:** (1) `organizations/{orgId}/roster/{personId}`: a minimal copy of each person (first name, first character of the last name, archived, updatedAt) written in the SAME batch as the person, and required by the rules for every person create and update. (2) `signedIn()` in `firestore.rules` now refuses Firebase's `anonymous` provider.
 - **Why:** step 1 of four toward the shared-tablet check-in. A tablet must be able to list who is enrolled without being able to read birth dates and contact details (rules cannot hide fields inside one document, so the tablet gets its own small collection). Anonymous sign-in is how a tablet will get an identity later, and without the guard anyone with the public web config could make an anonymous identity and create junk profiles and organizations.
@@ -10,7 +18,7 @@ Newest first. Each entry says what changed, why, and links to the matching row o
 - **Consequences to remember:** the roster initial uses the first character as JavaScript sees it, and the rules engine counts UTF-16 units, so `isInitialOf()` accepts one unit or exactly one two-unit character (proved in the emulator, not on the real service). People saved before this change have no roster entry until they are edited, archived or restored once. Deploy order: publish the rules and merge the frontend close together, because the new rules refuse the old frontend's person writes and the new frontend's writes need the new rules.
 - Decisions Log: "2026-12-13" rows.
 
-## 2026-12-12: Phone number input (branch `fix/phone-input`, not merged yet)
+## 2026-12-12: Phone number input (merged, PR #16)
 
 - **What:** the phone box now has a country picker (default US/Canada, the full list) and a number box that is left alone while typing and tidied when you leave it. Too many digits is an error, never silently cut. A pasted `+44 ...` picks the country.
 - **Why:** two problems found while testing People: the cursor jumped when editing the middle of a number, and a US number without its leading 1 was saved as a foreign number (the digits alone can not tell them apart).
@@ -18,7 +26,7 @@ Newest first. Each entry says what changed, why, and links to the matching row o
 - **Consequence to remember:** the list of calling codes now lives in `frontend/src/lib/countries.ts`; a saved number is split back into country and number by matching the code, so the codes must stay prefix-free (a test checks it).
 - Decisions Log: "2026-12-12" row.
 
-## 2026-12-09: People module, child profiles (branch `feat/child-profiles`, not merged yet)
+## 2026-12-09: People module, child profiles (merged, PR #15)
 
 - **What:** `organizations/{orgId}/people/{personId}` documents (name, date of birth, and one contact with name, phone and optional email) with add, edit, archive and restore in the People module. Rules: any member reads, only the owner writes, nobody deletes; one update rule covers edit, archive and restore.
 - **Why:** check-in and voice logging both need people to exist first. The collection is called `people` (not `children`) so the same module and data work for every kind of care; the screen wording changes with the care type.
@@ -26,7 +34,7 @@ Newest first. Each entry says what changed, why, and links to the matching row o
 - **Consequence to remember:** the module ids, care types and these field limits now live in `modules.ts`, `firestore.rules` and the backend lookup (organization data only); the phone and email patterns live in `contact.ts` and `firestore.rules`.
 - Decisions Log: "2026-12-09" rows.
 
-## 2026-12-07: Java backend skeleton (branch `feat/backend-skeleton`, not merged yet)
+## 2026-12-07: Java backend skeleton (merged, PR #13)
 
 - **What:** a Spring Boot service in `backend/` that verifies a Firebase sign-in token on every request and answers three endpoints: `GET /api/health` (public), `GET /api/me`, `GET /api/organization`. It reads Firestore with the Firebase Admin SDK.
 - **Why:** the browser can not safely do some future work (voice processing, summaries, anything with a secret key), so a server we control is needed. The skeleton proves the hard first part: knowing who is calling and checking what they may see.

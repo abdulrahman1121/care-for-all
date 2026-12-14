@@ -55,6 +55,18 @@ export function authErrorMessage(error: unknown): string {
       return "Please choose what kind of care you provide.";
     case "app/timeout":
       return "We couldn't confirm that it was saved. Check your connection, then reload this page to see whether it went through before trying again.";
+    case "app/invalid-code":
+      return "That doesn't look like a pairing code. It has 8 letters and numbers, shown on the tablet.";
+    case "app/code-not-found":
+      return "We couldn't find that code. Check it against the tablet's screen, or ask the tablet for a new one.";
+    case "app/code-refused":
+      return "That code has expired or was already used. Ask the tablet for a new code.";
+    case "app/invalid-tablet-name":
+      return "Please give the tablet a name (1 to 40 characters), for example Front desk.";
+    case "app/pairing-failed":
+      return "We couldn't make a pairing code. Check the connection and try again.";
+    case "operation-not-allowed":
+      return "Anonymous sign-in isn't turned on in Firebase yet (Authentication, Sign-in method).";
     case "app/unavailable":
       return "Sign-in isn't available right now. Please try again later.";
     default:

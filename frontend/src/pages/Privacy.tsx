@@ -55,6 +55,12 @@ export default function Privacy() {
             they are hidden, not deleted; the record stays in your organization until we delete it for you on request.
           </li>
           <li>
+            <strong className="text-ink">Shared tablets, if you pair any:</strong> a tablet gets a random anonymous
+            identity (no name, email or password), a name you give it, and the date it was paired. It can see only each
+            person's first name and the first letter of their last name, never birth dates or contacts. You can remove
+            a tablet at any time and it loses access immediately.
+          </li>
+          <li>
             <strong className="text-ink">Your text-size choice,</strong> saved in your own browser only.
           </li>
         </ul>

@@ -13,6 +13,7 @@ This is a learning project and it is early. The README says plainly what works t
 - **Organizations and modules:** a new account registers its organization (name and kind of care) at `/organization/new`, then lands in the signed-in app at `/app`, whose menu is built from the modules its organization has turned on (Overview is a placeholder; People is real, see below). Only the owner exists; staff are not built.
 - **Java backend skeleton** (branch `feat/backend-skeleton`, runs on my machine only): a Spring Boot service in `backend/` that checks the caller's Firebase sign-in token and answers `GET /api/health`, `GET /api/me` and `GET /api/organization`. The live site does not use it yet.
 - **People** (branch `feat/child-profiles`, not merged yet): the owner can add, edit, archive and restore the people the organization cares for (children, residents or participants) and one contact for each (name, phone with country code, optional email). Phone numbers and emails are checked in the browser and again by the security rules. Nothing can be deleted yet.
+- **Shared tablets** (branch `feat/kiosk-pairing`): a tablet opens `/kiosk`, shows a pairing code, the owner approves it in the Check-in page, and the tablet shows the roster (first names and last initials only). Tablets can be removed at any time.
 - **Privacy page** (`/privacy`) describing what the site really collects today.
 - **Early access form** (`/early-access`): the form exists, but it is **not connected to anything yet**. Its submit button is disabled and a notice says so.
 
@@ -88,7 +89,14 @@ Run these in `frontend/`.
 | `npm run build` | Type check, then build to `dist/`. A type error fails the build, so it also blocks a deploy |
 | `npm run preview` | Serve the built `dist/` locally |
 
-The frontend has no automated tests yet. The backend has 32 (see above).
+The frontend has no unit tests yet. The security rules and the browser-side pairing code have automated tests in `rules-tests/` (they run against the local emulator, never the real project):
+
+```bash
+cd rules-tests && npm ci && cd ..
+npx firebase-tools emulators:exec --only firestore --project demo-rules-test "cd rules-tests && npm test"
+```
+
+The backend has its own tests (see above).
 
 ## Repository layout
 
@@ -97,6 +105,7 @@ frontend/        the React app (src/pages, src/components, src/auth, src/lib, sr
 backend/         the Java Spring Boot API (src/main/java/app/careforall/api, tests in src/test)
 architecture/    how data flows, as Mermaid diagrams, with built and planned marked (see its README)
 firestore.rules  Firestore security rules (published by hand in the Firebase console)
+rules-tests/     automated tests for the rules and the browser-side pairing code (emulator only)
 firebase.json    local emulator settings
 CLAUDE.md        project handoff: current state, decisions log, progress log
 LOG.md           build journal in plain language

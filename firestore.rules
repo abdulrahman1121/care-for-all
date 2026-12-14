@@ -20,6 +20,19 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/organizations/$(orgId)/members/$(request.auth.uid)).data.role == 'owner';
     }
 
+    // A shared tablet ("kiosk"): an ANONYMOUS Firebase identity that an owner has paired with an organization.
+    // Pairing writes kiosks/{its uid}; deleting that document is how a tablet is revoked.
+    function isAnonymous() {
+      return request.auth != null && request.auth.token.firebase.sign_in_provider == 'anonymous';
+    }
+
+    // Is this request coming from a tablet that is currently paired with THIS organization?
+    function isKioskOf(orgId) {
+      return isAnonymous()
+        && exists(/databases/$(database)/documents/kiosks/$(request.auth.uid))
+        && get(/databases/$(database)/documents/kiosks/$(request.auth.uid)).data.orgId == orgId;
+    }
+
     // Is `initial` the first character of this last name? The rules language counts text in UTF-16 units (like
     // JavaScript's .length), so a character outside the basic plane (rare CJK characters, emoji) takes 2 units:
     // accept the first unit, or exactly one such two-unit character. A two-letter "initial" is never accepted.
@@ -90,7 +103,7 @@ service cloud.firestore {
         && request.resource.data.modules is list
         && request.resource.data.modules.size() >= 1
         && request.resource.data.modules.size() <= 10
-        && request.resource.data.modules.hasOnly(['overview', 'people'])
+        && request.resource.data.modules.hasOnly(['overview', 'people', 'checkin'])
         && request.resource.data.createdAt == request.time
         // The owner's membership must be written in the same batch.
         && existsAfter(/databases/$(database)/documents/organizations/$(orgId)/members/$(request.auth.uid))
@@ -167,7 +180,7 @@ service cloud.firestore {
       // It never holds a birth date or contact details. It can only be written together with the person it
       // describes, and must match that person exactly, so it cannot drift.
       match /roster/{personId} {
-        allow get, list: if isMember(orgId);
+        allow get, list: if isMember(orgId) || isKioskOf(orgId);
 
         allow create, update: if isOwner(orgId)
           && request.resource.data.keys().hasAll(['firstName', 'lastInitial', 'archived', 'updatedAt'])
@@ -180,6 +193,66 @@ service cloud.firestore {
 
         allow delete: if false;
       }
+    }
+
+    // A short-lived pairing code made by a tablet that is not paired yet. The tablet shows the code on screen; an
+    // owner who types it in approves the tablet. The code is a bearer secret: whoever types it first, within 15
+    // minutes, pairs that tablet (so it is only ever shown on the tablet's own screen). Codes are never listed.
+    match /pairingCodes/{code} {
+      // 8 characters from an alphabet without look-alikes (no 0, O, 1, I).
+      function validCode() {
+        return code.matches('^[A-HJ-NP-Z2-9]{8}$');
+      }
+
+      // A real signed-in person looks a code up by exact id (listing is not allowed). The tablet needs no read.
+      allow get: if signedIn();
+
+      // Only an anonymous identity can make one, only for itself, stamped with the server time. A code that
+      // already exists cannot be overwritten (that would be an update, which is refused), so a collision just fails.
+      allow create: if isAnonymous()
+        && validCode()
+        && request.resource.data.keys().hasOnly(['kioskUid', 'createdAt'])
+        && request.resource.data.kioskUid == request.auth.uid
+        && request.resource.data.createdAt == request.time;
+
+      allow update: if false;
+
+      // An owner removes the code in the same batch that pairs the tablet (it is single use).
+      allow delete: if signedIn()
+        && existsAfter(/databases/$(database)/documents/kiosks/$(resource.data.kioskUid))
+        && getAfter(/databases/$(database)/documents/kiosks/$(resource.data.kioskUid)).data.code == code
+        && isOwner(getAfter(/databases/$(database)/documents/kiosks/$(resource.data.kioskUid)).data.orgId);
+    }
+
+    // One document per paired tablet, with the tablet's anonymous uid as the document id. The tablet reads its own
+    // document to learn which organization it belongs to; the organization's owner creates, lists and deletes them.
+    match /kiosks/{kioskUid} {
+      function validKiosk(data) {
+        return data.keys().hasOnly(['orgId', 'name', 'code', 'createdAt', 'createdBy'])
+          && data.keys().hasAll(['orgId', 'name', 'code', 'createdAt', 'createdBy'])
+          && data.orgId is string
+          && data.name is string && data.name.trim().size() >= 1 && data.name.size() <= 40
+          && data.code is string
+          && data.createdBy == request.auth.uid
+          && data.createdAt == request.time;
+      }
+
+      allow get: if (isAnonymous() && request.auth.uid == kioskUid) || isOwner(resource.data.orgId);
+      allow list: if isOwner(resource.data.orgId);
+
+      // Pairing: the owner of the organization approves a code that is real, not expired, and was made by exactly
+      // this tablet. The document id is the tablet's uid, so a tablet can be paired to only one organization.
+      allow create: if signedIn()
+        && validKiosk(request.resource.data)
+        && isOwner(request.resource.data.orgId)
+        && get(/databases/$(database)/documents/pairingCodes/$(request.resource.data.code)).data.kioskUid == kioskUid
+        // A code is valid for 15 minutes after the server stamped it (a browser cannot send "now + 15 minutes" itself).
+        && get(/databases/$(database)/documents/pairingCodes/$(request.resource.data.code)).data.createdAt + duration.value(15, 'm') > request.time;
+
+      allow update: if false;
+
+      // Revoking a tablet: it immediately loses access to everything that checks isKioskOf().
+      allow delete: if isOwner(resource.data.orgId);
     }
 
     // Everything else is denied by default.
