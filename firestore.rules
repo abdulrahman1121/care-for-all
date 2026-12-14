@@ -103,7 +103,7 @@ service cloud.firestore {
         && request.resource.data.modules is list
         && request.resource.data.modules.size() >= 1
         && request.resource.data.modules.size() <= 10
-        && request.resource.data.modules.hasOnly(['overview', 'people', 'checkin', 'logs'])
+        && request.resource.data.modules.hasOnly(['overview', 'people', 'checkin', 'logs', 'insights'])
         && request.resource.data.createdAt == request.time
         // The owner's membership must be written in the same batch.
         && existsAfter(/databases/$(database)/documents/organizations/$(orgId)/members/$(request.auth.uid))
