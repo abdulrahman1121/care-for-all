@@ -2,6 +2,14 @@
 
 Newest first. Each entry says what changed, why, and links to the matching row of the Decisions Log in [`../CLAUDE.md`](../CLAUDE.md).
 
+## 2026-12-14: Shipping readiness (branch `feat/ship-readiness`)
+
+- **What:** a `Dockerfile` for the backend (two stages, non-root, `CAREFORALL_ENV=prod` by default), `PORT` honoured, `DEPLOY.md`, a deployment diagram (section 7 of `data-flow.md`) and a README rewrite that separates what is merged from what is still on branches.
+- **Why:** step 8 of the MVP chain: everything needed to host the backend and switch the features on, written down in order, with the parts that need the owner's accounts clearly marked as theirs.
+- **Data flow:** no data flow changed; section 7 shows where each part runs.
+- **Consequences to remember:** the image was built and run locally (see `CLAUDE.md`) but never on a real host or with a real service-account key; hosting is still the owner's decision.
+- Decisions Log: "2026-12-14" rows.
+
 ## 2026-12-14: Patterns screen (branch `feat/pattern-insights`)
 
 - **What:** new `insights` module ("Patterns", shown to every organization through `coreModules`) that calls `GET /api/insights?tz=<browser zone>` and shows the observations per person, with the disclaimer always visible. `lib/insights.ts` checks the answer before it is shown. No new rules except the module id allowlist; no new stored data.
