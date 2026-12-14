@@ -114,6 +114,32 @@ sequenceDiagram
 
 **Known limit (do not assume otherwise).** The Firebase Auth emulator does not check token signatures, so the local tests prove the sorting of failures and the permission logic, but a forged signature can only be proven against real Firebase. The startup guard refuses to run in production with an emulator setting, so the unsigned-token shortcut can not be switched on by mistake.
 
+## 3b. Turning a typed note into proposed entries (built on branch `feat/backend-log-interpreter`)
+
+```mermaid
+sequenceDiagram
+    actor S as Staff (signed in)
+    participant W as Browser (planned caller)
+    participant B as Backend (token filter, LogController)
+    participant F as Firestore (Admin SDK)
+
+    S->>W: types or dictates "Emma ate all her lunch and napped for 45 minutes"
+    W->>B: POST /api/logs/parse {text}, Authorization: Bearer token
+    B->>B: verify token, find the caller's organization (members document), check the text (1 to 2000 characters)
+    B->>F: read people of THAT organization (names only, not archived)
+    B->>B: RuleBasedLogInterpreter: split into clauses, match first names, find categories, tone and nap minutes
+    B-->>W: 200 {entries: [{personId, personName, candidates, category, tone, minutes, detail, sourceText}], warnings}
+    Note over B: nothing is stored and the text is never logged
+    S->>W: reviews and edits each proposed entry, then confirms
+    W->>F: (planned, branch activity-logging) writes the confirmed entries under the security rules
+```
+
+**What it shows.** The backend only PROPOSES. It reads the people list of the caller's own organization, matches names, and returns structured entries; the browser shows them for the staff member to fix and confirm, and only then writes them to Firestore itself under the rules. So a wrong guess can never be saved by accident, and the backend never holds the text. The interpreter sits behind a `LogInterpreter` interface; today it is deterministic (keyword tables, whole-word name matching, simple negation), so an AI model can be dropped in later without changing the endpoint.
+
+**Answers.** 401 bad token, 404 no organization, 403 not a member, 400 empty or too-long text or bad JSON, 503 if the people list cannot be read within 5 seconds (never 403 for "could not look"). The organization id always comes from the membership lookup, never from the request.
+
+**Honest limits.** English only; no fuzzy name matching (a misspelt name matches nobody and comes back with `personId: null` for the person to choose); two children with the same first name come back as `candidates`; the keyword tables are my judgment, tested only on made-up sentences.
+
 ## 4. Adding and changing a person (built; the roster part is built on branch `feat/roster-and-anonymous-guard`)
 
 The People module. The browser writes straight to Firestore, so the security rules are the only lock here; the Java backend is not involved. Since the roster work, every save writes TWO documents in one batch: the person and a minimal roster entry for shared tablets.
