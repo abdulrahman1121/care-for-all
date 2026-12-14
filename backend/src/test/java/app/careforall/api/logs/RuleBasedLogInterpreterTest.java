@@ -328,6 +328,7 @@ class RuleBasedLogInterpreterTest {
     @Test
     void aNegationEndsAtButAndDoesNotReachMoreThanThreeWordsBack() {
         assertEquals("concern", only("Liam has no fever but a cough", "health").tone());
+        assertEquals("concern", only("Liam has no fever but cough", "health").tone()); // "no" is exactly 3 words back, only "but" stops it
         assertEquals("concern", only("Liam never ever really truly cried", "mood").tone()); // "never" is 4 words back
         assertEquals("neutral", only("Liam never ever really cried", "mood").tone()); // "never" is exactly 3 words back
     }
