@@ -339,6 +339,32 @@ sequenceDiagram
 
 **Failure handling.** `lib/dictation.ts` reports start failures and every error through one callback (never thrown), ends a session exactly once even when the browser sends its error and end events in either order, releases the screen if the browser never sends "end" after Stop, keeps the last phrase spoken as Stop was pressed, and ignores anything after the session ended. Browsers without the API (Firefox) simply do not show the button.
 
+## 4f. Opening the Patterns screen (built on branch `feat/pattern-insights`)
+
+```mermaid
+sequenceDiagram
+    actor O as Owner or staff
+    participant W as Browser (Patterns module)
+    participant B as Backend (GET /api/insights, section 3c)
+
+    O->>W: opens Patterns
+    W->>B: GET /api/insights?tz=browser time zone (10 s timeout, one retry on 401)
+    alt answer in the expected shape
+        B-->>W: observations, coverage, disclaimer
+        W->>W: parseInsights drops unknown kinds and damaged items and counts them
+        W-->>O: calm observations per person, the disclaimer, how many people had enough history
+    else not configured, unreachable, slow, refused or malformed
+        B-->>W: error or nothing
+        W-->>O: a plain message with Check again (the last good list stays on screen, marked possibly out of date)
+    end
+    O->>W: Check again
+    Note over W: a counter makes sure an older answer can never replace a newer one
+```
+
+**Why it is shaped this way.** The screen only displays what the backend worked out; it never writes, never builds its own wording about what a change means, and keeps the disclaimer on screen in every state. The words of each observation come from fixed backend templates (numbers plus "an observation, not a conclusion").
+
+**Honest limits.** Needs the hosted backend and `VITE_API_URL`; shows nothing until a person has about five weeks of history; no dismiss, no notifications.
+
 ## 5. Data model
 
 ```mermaid
@@ -448,6 +474,7 @@ The module ids and care types exist in two places, `frontend/src/data/modules.ts
 
 ## 6. Planned flows (not built, not drawn as if they were)
 
+- **Notifications about observations (email or push):** not built; the owner sees observations only when opening Patterns.
 - **A service worker so the tablet's PAGE loads offline (planned, not in the MVP):** Firestore's offline cache keeps the data and the taps, but a reload while offline needs the app itself cached. Not built because it affects the whole site.
 
 - **Deleting a person for good:** deliberately left until check-in exists, because deleting must decide what happens to that person's check-ins.

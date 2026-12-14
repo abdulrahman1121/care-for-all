@@ -2,6 +2,14 @@
 
 Newest first. Each entry says what changed, why, and links to the matching row of the Decisions Log in [`../CLAUDE.md`](../CLAUDE.md).
 
+## 2026-12-14: Patterns screen (branch `feat/pattern-insights`)
+
+- **What:** new `insights` module ("Patterns", shown to every organization through `coreModules`) that calls `GET /api/insights?tz=<browser zone>` and shows the observations per person, with the disclaimer always visible. `lib/insights.ts` checks the answer before it is shown. No new rules except the module id allowlist; no new stored data.
+- **Why:** step 7 of the MVP chain: "pattern-change alerts (observations, never diagnoses)".
+- **Data flow:** section 3c of `data-flow.md` (the backend side) plus section 4f (the screen side). Nothing is written.
+- **Consequences to remember:** module ids now exist in four places and a test (`11-insights-logic.test.ts`, I12) compares the browser registry with the rules; the screen shows nothing for about five weeks of history; there are no notifications yet (the owner has to open the screen).
+- Decisions Log: "2026-12-14" rows.
+
 ## 2026-12-14: Voice logging by browser dictation (branch `feat/voice-logging`)
 
 - **What:** a Dictate button in the Daily log that fills the note box through the browser's SpeechRecognition (`lib/dictation.ts`), with an explicit consent step before the first use in a browser session. Entries made from dictated notes are saved with `source: voice`.
