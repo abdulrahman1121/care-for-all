@@ -91,7 +91,7 @@ export default function People() {
     setBusyId(person.id);
     setRowErrors((current) => ({ ...current, [person.id]: "" }));
     try {
-      await setPersonArchived(db, orgId!, person.id, !person.archived);
+      await setPersonArchived(db, orgId!, person, !person.archived);
     } catch (error: unknown) {
       setRowErrors((current) => ({ ...current, [person.id]: authErrorMessage(error) }));
     } finally {
@@ -113,7 +113,7 @@ export default function People() {
             person={editing}
             onSave={async (details) => {
               if (view.kind === "add") await addPerson(db, orgId, view.id, details);
-              else await updatePerson(db, orgId, view.person.id, details);
+              else await updatePerson(db, orgId, view.person, details);
               setView({ kind: "list" });
             }}
             onCancel={() => setView({ kind: "list" })}
