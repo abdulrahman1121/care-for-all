@@ -103,7 +103,7 @@ service cloud.firestore {
         && request.resource.data.modules is list
         && request.resource.data.modules.size() >= 1
         && request.resource.data.modules.size() <= 10
-        && request.resource.data.modules.hasOnly(['overview', 'people', 'checkin'])
+        && request.resource.data.modules.hasOnly(['overview', 'people', 'checkin', 'logs'])
         && request.resource.data.createdAt == request.time
         // The owner's membership must be written in the same batch.
         && existsAfter(/databases/$(database)/documents/organizations/$(orgId)/members/$(request.auth.uid))
@@ -174,6 +174,46 @@ service cloud.firestore {
 
         // Nothing is ever deleted from here: people are archived instead.
         allow delete: if false;
+      }
+
+      // Daily log entries: what happened with one person (a meal, a nap, a mood, an incident...). Written by staff
+      // after they have reviewed what was typed or dictated. Entries are never edited (a mistake is fixed by adding
+      // another entry); only the owner can delete one (for example one added to the wrong person).
+      match /logs/{logId} {
+        function plainLogId(text) {
+          return text is string && text.matches('^[A-Za-z0-9_-]{1,128}$');
+        }
+
+        allow get, list: if isMember(orgId);
+
+        allow create: if isMember(orgId)
+          && logId.matches('^[A-Za-z0-9_-]{1,64}$')
+          && request.resource.data.keys().hasAll(['personId', 'category', 'tone', 'detail', 'source', 'loggedAt', 'createdAt', 'authorUid'])
+          && request.resource.data.keys().hasOnly(['personId', 'category', 'tone', 'minutes', 'detail', 'source', 'loggedAt', 'createdAt', 'authorUid'])
+          && plainLogId(request.resource.data.personId)
+          && request.resource.data.category in ['meal', 'nap', 'mood', 'activity', 'health', 'incident', 'note']
+          && request.resource.data.tone in ['positive', 'neutral', 'concern']
+          // minutes only describe a nap, and are a whole number of minutes in a day
+          && (!('minutes' in request.resource.data)
+              || (request.resource.data.category == 'nap'
+                  && request.resource.data.minutes is int
+                  && request.resource.data.minutes >= 0
+                  && request.resource.data.minutes <= 600))
+          && request.resource.data.detail is string
+          && request.resource.data.detail.trim().size() >= 1
+          && request.resource.data.detail.size() <= 300
+          && request.resource.data.source in ['typed', 'voice', 'manual']
+          && request.resource.data.authorUid == request.auth.uid
+          && request.resource.data.createdAt == request.time
+          // when it happened: not in the future, and not older than 30 days (a late entry is fine, an old rewrite is not)
+          && request.resource.data.loggedAt is timestamp
+          && request.resource.data.loggedAt <= request.time + duration.value(5, 'm')
+          && request.resource.data.loggedAt >= request.time - duration.value(30, 'd')
+          // about a person who is on the active roster (one lookup per person)
+          && get(/databases/$(database)/documents/organizations/$(orgId)/roster/$(request.resource.data.personId)).data.archived == false;
+
+        allow update: if false;
+        allow delete: if isOwner(orgId);
       }
 
       // Check-in events: an immutable log of "this person arrived / left". A paired tablet (or the owner, from the

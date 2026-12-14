@@ -123,7 +123,7 @@ sequenceDiagram
     participant B as Backend (token filter, LogController)
     participant F as Firestore (Admin SDK)
 
-    S->>W: types or dictates "Emma ate all her lunch and napped for 45 minutes"
+    S->>W: types (dictation arrives with feat/voice-logging) "Emma ate all her lunch and napped for 45 minutes"
     W->>B: POST /api/logs/parse {text}, Authorization: Bearer token
     B->>B: verify token, find the caller's organization (members document), check the text (1 to 2000 characters)
     B->>F: read people of THAT organization (names only, not archived)
@@ -131,7 +131,7 @@ sequenceDiagram
     B-->>W: 200 {entries: [{personId, personName, candidates, category, tone, minutes, detail, sourceText}], warnings}
     Note over B: nothing is stored and the text is never logged
     S->>W: reviews and edits each proposed entry, then confirms
-    W->>F: (planned, branch activity-logging) writes the confirmed entries under the security rules
+    W->>F: (built on branch `feat/activity-logging`, see 4d) writes the confirmed entries under the security rules
 ```
 
 **What it shows.** The backend only PROPOSES. It reads the people list of the caller's own organization, matches names, and returns structured entries; the browser shows them for the staff member to fix and confirm, and only then writes them to Firestore itself under the rules. So a wrong guess can never be saved by accident, and the backend never holds the text. The interpreter sits behind a `LogInterpreter` interface; today it is deterministic (keyword tables, whole-word name matching, simple negation), so an AI model can be dropped in later without changing the endpoint.
@@ -268,6 +268,49 @@ sequenceDiagram
 
 **Failure handling (built).** Offline taps are saved on the tablet and survive a reload (the page was reloaded with the connection cut and rebuilt from local storage); the screen shows how many are "waiting to be sent"; a tap that the server later refuses (for example the tablet was removed) is reported on the tablet; damaged events are skipped and counted; the owner's manual buttons keep the event id across a retry and say "already recorded" if the first attempt had gone through; the screen follows midnight by itself.
 
+## 4d. Writing the daily log (built on branch `feat/activity-logging`)
+
+```mermaid
+sequenceDiagram
+    actor S as Staff (signed in)
+    participant W as Browser (Daily log module)
+    participant B as Backend (POST /api/logs/parse)
+    participant R as Firestore security rules
+    participant F as Firestore
+
+    S->>W: types a note and presses Interpret
+    W->>B: POST /api/logs/parse (10 s timeout, one retry with a fresh token on 401)
+    alt backend not configured, unreachable, slow or refusing
+        B-->>W: error (or no answer)
+        W-->>S: plain message, the note stays in the box, "Add an entry by hand" still works
+    else proposals arrive
+        B-->>W: proposed entries
+        W->>W: parseInterpretation drops anything that is not the expected shape and counts it
+        W-->>S: one editable card per entry (person, kind, how it went, minutes, text)
+    end
+    S->>W: fixes the cards and presses Save
+    W->>W: draftProblem: a person on the roster, text 1 to 300 characters, nap minutes 0 to 600
+    W->>R: batched writes of organizations/org/logs/id, at most 15 different people per batch
+    R->>R: member, exact fields, category and tone from the lists, author is the writer, createdAt is server time, loggedAt within 30 days and not in the future, person on the active roster
+    alt accepted
+        R->>F: store (immutable)
+        F-->>W: live list of recent entries updates (marked saving until confirmed)
+    else refused or timed out
+        R-->>W: error for that batch only
+        W-->>S: the unsaved cards stay, each with its own message, the others are saved
+    end
+```
+
+**Why it is shaped this way.**
+
+- **Two systems, one path out.** The backend suggests, the staff member confirms, the browser saves under the rules. The backend never writes, so there is no second permission system for writes, and offline saving works through Firestore's own queue.
+- **The backend is optional.** Typing an entry by hand needs no backend, so a hosting outage never stops record-keeping; only the suggestion step is lost.
+- **Retries never duplicate.** The log id is made when a card appears and reused by every retry; a card whose save timed out is first looked up by its id, so it is counted as saved instead of looking like a permission error.
+- **A measured limit shaped the batching.** The rules look each person up once per batch, and the rules engine allows 20 lookups per batch (19 different people worked, 20 was refused, measured on the emulator), so saves are split into groups of at most 15 people. Each group is all-or-nothing; a failed group leaves only its own cards on screen.
+- **Why `loggedAt` is chosen by the device but bounded.** Staff may log a few minutes late, so the time is the device's; the rules keep it within 30 days back and 5 minutes ahead of the server time.
+
+**Honest limits.** Entries cannot be edited (add another to correct, the owner can delete one); free text can hold anything the staff type (the page tells them not to write diagnoses; the rules cannot police wording); the note text is sent to our own backend only, never stored there.
+
 ## 5. Data model
 
 ```mermaid
@@ -278,6 +321,7 @@ erDiagram
     ORGANIZATION ||--o{ PERSON : "has (built)"
     PERSON ||--o| ROSTER_ENTRY : "mirrored in the same batch (built on branch)"
     PERSON ||--o{ CHECKIN : "events (built on branch)"
+    PERSON ||--o{ LOG_ENTRY : "daily log (built on branch)"
     ORGANIZATION ||--o{ KIOSK : "paired tablets (built on branch)"
     KIOSK ||--o| PAIRING_CODE : "consumed when paired"
 
@@ -340,6 +384,18 @@ erDiagram
         timestamp at "server time (the time it arrived)"
         timestamp clientAt "the device clock at the tap; between -14 days and +5 minutes of the server time"
     }
+    LOG_ENTRY {
+        string id "organizations/orgId/logs/logId, made in the browser (built on branch)"
+        string personId "must be on the active roster"
+        string category "meal, nap, mood, activity, health, incident or note"
+        string tone "positive, neutral or concern"
+        int minutes "optional, nap only, 0 to 600"
+        string detail "1 to 300 characters"
+        string source "typed, voice or manual"
+        timestamp loggedAt "device time; within 30 days back and 5 minutes ahead"
+        timestamp createdAt "server time"
+        string authorUid "who saved it"
+    }
 ```
 
 **Who can read or write what (built).**
@@ -353,6 +409,7 @@ erDiagram
 | `organizations/{id}/roster/{personId}` (built on branch) | any member reads; only the owner writes, only together with the matching person; nobody deletes | not used yet |
 | `organizations/{id}/roster/{personId}` also by a paired tablet (built on branch) | a tablet whose `kiosks/{uid}` document names this organization may read, never write | not used yet |
 | `organizations/{id}/checkins/{eventId}` (built on branch) | members and paired tablets read; only a paired tablet or the owner creates (never updates or deletes), with the checks in 4c | reads it for patterns (planned) |
+| `organizations/{id}/logs/{logId}` (built on branch) | any member reads and creates (checks in 4d); nobody updates; only the owner deletes | reads it for patterns (insights endpoint) |
 | `pairingCodes/{code}` (built on branch) | an anonymous identity creates its own, never overwrites; any real signed-in person reads by exact id; never listed; deleted only in the pairing batch | not used |
 | `kiosks/{tabletUid}` (built on branch) | the tablet reads its own; the organization's owner creates (with a valid code), lists and deletes; no updates | not used |
 | everything else | denied | n/a |
@@ -367,6 +424,5 @@ The module ids and care types exist in two places, `frontend/src/data/modules.ts
 
 - **Deleting a person for good:** deliberately left until check-in exists, because deleting must decide what happens to that person's check-ins.
 - **Staff accounts or a limited kiosk session:** only the owner role exists, so staff can not use the app yet.
-- **Check-in** (staff tap a child's name on a shared tablet): Firestore offline cache, an idempotent event id made on the device so a retry never records twice, and rules for who may write.
-- **Voice logging**: speech to text, turning the sentence into structured entries, a staff confirmation step before anything is saved, consent and retention rules.
+- **Voice logging** (next branch): browser dictation feeding the same note box, so the same interpreter, review and save path is used.
 - **Hosting the backend and its service-account key**: undecided (AWS is the plan).

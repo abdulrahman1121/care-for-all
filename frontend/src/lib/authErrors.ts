@@ -67,6 +67,26 @@ export function authErrorMessage(error: unknown): string {
       return "We couldn't make a pairing code. Check the connection and try again.";
     case "operation-not-allowed":
       return "Anonymous sign-in isn't turned on in Firebase yet (Authentication, Sign-in method).";
+    case "api/not-configured":
+      return "The note assistant isn't set up on this site yet. You can still add entries by hand.";
+    case "api/unreachable":
+      return "We couldn't reach the note assistant. Check your connection. You can still add entries by hand.";
+    case "api/timeout":
+      return "The note assistant took too long to answer. Try again, or add entries by hand.";
+    case "api/unauthorized":
+      return "Your sign-in has expired. Please sign in again.";
+    case "api/forbidden":
+      return "You don't have access to that organization's information.";
+    case "api/no-organization":
+      return "Your account has no organization yet.";
+    case "api/bad-request":
+      return "That note can't be read. Please type between 1 and 2000 characters.";
+    case "api/unavailable":
+      return "The note assistant is busy or can't reach its data right now. Try again in a moment, or add entries by hand.";
+    case "api/error":
+      return "The note assistant sent something we couldn't understand. You can still add entries by hand.";
+    case "app/invalid-draft":
+      return "Please fix the entries marked below.";
     case "app/unavailable":
       return "Sign-in isn't available right now. Please try again later.";
     default:
