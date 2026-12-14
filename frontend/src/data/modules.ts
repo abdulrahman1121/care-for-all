@@ -35,6 +35,10 @@ export const moduleRegistry = {
     label: { childcare: "Daily log", "senior-care": "Daily log", "disability-support": "Daily log" },
     Page: lazy(() => import("../modules/DailyLog.tsx")),
   },
+  insights: {
+    label: { childcare: "Patterns", "senior-care": "Patterns", "disability-support": "Patterns" },
+    Page: lazy(() => import("../modules/Patterns.tsx")),
+  },
   checkin: {
     label: { childcare: "Check-in", "senior-care": "Check-in", "disability-support": "Check-in" },
     Page: lazy(() => import("../modules/CheckIn.tsx")),
@@ -50,9 +54,9 @@ export function isModuleId(value: unknown): value is ModuleId {
 
 /** What a new organization of each kind starts with. */
 export const defaultModules: Record<CareType, ModuleId[]> = {
-  childcare: ["overview", "people", "checkin", "logs"],
-  "senior-care": ["overview", "people", "checkin", "logs"],
-  "disability-support": ["overview", "people", "checkin", "logs"],
+  childcare: ["overview", "people", "checkin", "logs", "insights"],
+  "senior-care": ["overview", "people", "checkin", "logs", "insights"],
+  "disability-support": ["overview", "people", "checkin", "logs", "insights"],
 };
 
 /*
@@ -61,7 +65,7 @@ export const defaultModules: Record<CareType, ModuleId[]> = {
   Adding the id here shows it to everyone without a data migration. When owners can switch modules on and off,
   this list is the thing to replace.
 */
-export const coreModules: readonly ModuleId[] = ["checkin", "logs"];
+export const coreModules: readonly ModuleId[] = ["checkin", "logs", "insights"];
 
 /*
   Turns whatever is stored in the database into the modules we can really show.

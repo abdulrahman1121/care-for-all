@@ -83,6 +83,12 @@ export default function Privacy() {
             your first use in each browser session, and you can type instead at any time.
           </li>
           <li>
+            <strong className="text-ink">Patterns, if you open them:</strong> our server reads your organization's recent
+            check-ins and log entries (not the free text of the entries) and works out whether anyone's notes, naps or
+            attendance changed, then sends the result to your screen. It does not store the result. It describes
+            changes in numbers and never says what a change means.
+          </li>
+          <li>
             <strong className="text-ink">Your text-size choice,</strong> saved in your own browser only.
           </li>
         </ul>
