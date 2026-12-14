@@ -2,6 +2,14 @@
 
 Newest first. Each entry says what changed, why, and links to the matching row of the Decisions Log in [`../CLAUDE.md`](../CLAUDE.md).
 
+## 2026-12-14: Voice logging by browser dictation (branch `feat/voice-logging`)
+
+- **What:** a Dictate button in the Daily log that fills the note box through the browser's SpeechRecognition (`lib/dictation.ts`), with an explicit consent step before the first use in a browser session. Entries made from dictated notes are saved with `source: voice`.
+- **Why:** step 6 of the MVP chain: "logging by voice". It reuses the interpreter, review and save path, so there is no new backend or database change.
+- **Data flow:** section 4e. **New party in the data flow:** the browser maker's speech service receives the audio (outside our control), which is why the consent text and the privacy page say so.
+- **Consequences to remember:** no audio is uploaded or stored by us; Firefox has no button; English only (the interpreter is English only); a server-side alternative is not built.
+- Decisions Log: "2026-12-14" rows.
+
 ## 2026-12-14: Daily log (branch `feat/activity-logging`)
 
 - **What:** new `logs` module (shown to every organization through `coreModules`), `organizations/{org}/logs/{logId}` with rules (members create; immutable; owner deletes), a backend client in the browser (`lib/api.ts`, `VITE_API_URL`), and the Daily log screen: type a note, Interpret (backend), edit the suggested entries, Save (browser to Firestore, batched).
