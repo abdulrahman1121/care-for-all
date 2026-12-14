@@ -14,7 +14,8 @@
 - [ ] Interview the childcare operators I know (questions are in the brainstorm summary)
 - [x] Decide the org-type architecture (shared core plus pluggable modules, 2026-12-06)
 - [ ] Child profiles: built, waiting for my typed pieces, review and merge (see In Progress)
-- [ ] Check-in (staff tap a child's name on a shared tablet), then voice logging
+- [ ] Check-in on a shared tablet, in four stacked branches: (1) anonymous guard + roster (built, see In Progress), (2) kiosk pairing and screen, (3) check-in events with the offline cache, (4) service worker so the page loads offline. Then voice logging
+- [ ] Backfill button (or just edit each old test person once) so people saved before the roster appear in it
 - [ ] Notes about a person (allergies and so on): its own design later, because free text is the most sensitive data
 - [ ] Permanently deleting a person, once check-in exists
 - [ ] Decide where to host the backend (AWS is the plan) and how to keep its service-account key secret
@@ -25,11 +26,12 @@
 
 ## In Progress
 
-- Child profiles on `feat/child-profiles`: built, tested and my three pieces typed and reviewed; rules published in the Firebase console (his report); next: commit, push, PR and squash merge
-- Phone box fixes on `fix/phone-input`: built, tested, my three functions typed and reviewed; next: commit, push, PR and squash merge
-- Next: check-in, then voice logging. Adding staff (invite code) is still open.
+- Check-in step 1 on `feat/roster-and-anonymous-guard`: built and tested on the emulators; my todos waived, the agent wrote everything; next: review the diff, commit, push, publish the rules and merge close together (the old frontend cannot save people under the new rules), then step 2 (kiosk pairing)
+- Adding staff (invite code) is still open, and voice logging comes after check-in.
 
 ## Changelog (done)
+
+- **2026-12-13** — Started check-in on a shared tablet, which will take four steps. I chose a "kiosk session" (the tablet gets its own limited identity and a pairing code the owner approves), a minimal roster (first name and last initial only, so a lost tablet can't show birth dates or phone numbers), an event log for check-ins, offline support through Firestore's cache in a separate instance, and I switched to storing both the server time and the tablet's own clock, after the agent pointed out an offline tap would otherwise be recorded at sync time. Step 1 is built: every saved person now also writes a roster entry in the same batch, and the security rules refuse anything that doesn't match, and refuse anonymous sign-ins everywhere (the tablets will use those later). I asked the agent to take over my typing todos for this step. The tests found that the rules count text in UTF-16 units, so last names starting with rare characters or emoji needed a special case. 122 rules checks and 20 code checks pass on the emulators, and I broke the rules on purpose 16 ways and the code 3 ways (the two that slipped through are extra safety lines other rules already cover). Not tried: the real project and the People screens in a browser. Note for when I merge: publish the new rules and deploy the frontend close together, because adding or editing people fails in between.
 
 - **2026-12-12** — Fixed the phone box. While testing People I found two annoyances: editing a number I'd already typed was awkward (the cursor jumped to the end), and I could save a US number without its country code. Now there is a country picker (United States by default, with the full list of countries), the box leaves my text alone while I type and tidies it when I leave, a pasted number that starts with + picks the right country, and a number with too many digits is refused with a message instead of being quietly cut. I typed three of the functions myself: one that splits a saved number back into country and number, one that checks a number is complete, and one that works out what someone meant when they pasted an international number. The tests found one real bug (a saved UK number would have shown "Guernsey" in the picker), which is fixed.
 
@@ -83,6 +85,7 @@
 - **A reset form must look the same for every email.** If it said "no account with that email" it would tell strangers who has an account. It only shows errors that say nothing about an account (offline, too many tries).
 - **One shared app, with tools that switch on per organization.** It avoids copying pages for each kind of care, but the first version stays tiny (two placeholder tools) so I learn what a tool really needs before designing a big system. Marketing pages stay as they are and the app lives at `/app`.
 - **Owner only for now.** Each organization has one member, its owner. Adding staff needs invites, which are unsafe by email until I require email verification, so that is later.
+- **Shared-tablet check-in, step 1.** Kiosk session (C), pairing code with anonymous sign-in (C1 A), a minimal roster collection instead of letting the tablet read full records (C2 B), event log (D2), Firestore's offline cache in its own Firestore instance (D3 A, N2), both server and tablet time (N1), and four stacked branches (N3). The agent warned that a check-in will name the tablet and not the staff member, and that the offline cache doesn't make the page itself load offline (that's step 4).
 - **The kind of care can't be changed after registering.** The rules don't allow updates yet, and the page says so. I'll revisit when owners need to edit.
 - **The app has its own plain header and footer.** The router decides which pages are "the app" (`/app`, registration and account), so there's one place to change. `/privacy` keeps the marketing header even when I open it from the app.
 - **Keep Firestore as the database, backend beside it (not in front).** The browser keeps writing straight to Firestore under the security rules, because that is what lets the kiosk work offline later. The backend handles what rules can't. The cost is that there are two permission systems to keep right.

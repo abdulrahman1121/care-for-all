@@ -114,9 +114,9 @@ sequenceDiagram
 
 **Known limit (do not assume otherwise).** The Firebase Auth emulator does not check token signatures, so the local tests prove the sorting of failures and the permission logic, but a forged signature can only be proven against real Firebase. The startup guard refuses to run in production with an emulator setting, so the unsigned-token shortcut can not be switched on by mistake.
 
-## 4. Adding and changing a person (built on branch)
+## 4. Adding and changing a person (built; the roster part is built on branch `feat/roster-and-anonymous-guard`)
 
-The People module, on `feat/child-profiles`. The browser writes straight to Firestore, so the security rules are the only lock here; the Java backend is not involved.
+The People module. The browser writes straight to Firestore, so the security rules are the only lock here; the Java backend is not involved. Since the roster work, every save writes TWO documents in one batch: the person and a minimal roster entry for shared tablets.
 
 ```mermaid
 sequenceDiagram
@@ -131,13 +131,13 @@ sequenceDiagram
     alt something is wrong
         S-->>O: message under each field, nothing is sent
     else all fields valid
-        S->>F: set organizations/org/people/id (server times, archived false)
-        Note over F: rules: caller is the owner, exact field list, names, real past date, phone and email patterns
+        S->>F: ONE batch: set people/id (server times, archived false) AND set roster/id (first name, initial, archived)
+        Note over F: rules: caller is a real account and the owner, exact field list, names, real past date, phone and email patterns, AND the roster entry matches the person and carries this write's server time
         alt accepted
             F-->>S: ok, the live list updates
             S-->>O: back to the list
-        else refused (not the owner, or invalid data)
-            F--xS: permission-denied
+        else refused (not the owner, invalid data, or roster does not match)
+            F--xS: permission-denied, neither document is written
             S-->>O: message, form kept as typed
         else offline or no answer for 15 s
             S-->>O: "we couldn't confirm it was saved", form kept
@@ -151,6 +151,10 @@ sequenceDiagram
 - **Two layers check the same patterns.** The browser's checks help the person; the rules are the real lock, because anyone can send their own requests. A drift test compares the browser's phone and email patterns with the ones in `firestore.rules`.
 - **One update rule covers editing, archiving and restoring.** The whole record must still be valid after the change and `createdAt` can not change. Nothing can be deleted yet (delete comes after check-in exists).
 - **A removed email is deleted from the record**, not left as an empty value.
+- **The roster is a minimal copy for shared tablets** (built on branch): `organizations/{orgId}/roster/{personId}` holds only the first name, the first character of the last name, `archived` and `updatedAt`. It never holds a birth date or contact details, so a tablet that can read the roster (next branch) cannot read those.
+- **The roster cannot drift (built on branch).** A roster write is only accepted if it matches the person as it will be after the same batch (`getAfter`), and a person write is only accepted if a roster entry stamped with the same server time is in the batch. So a saved person always has a matching roster entry, or the whole save is refused (tested: a refused person leaves no roster entry behind).
+- **Existing people saved before the roster have no entry** until they are edited, archived or restored once (each of those writes the entry).
+- **Anonymous sign-ins are refused by the rules (built on branch).** `signedIn()` now rejects the Firebase `anonymous` provider, so when anonymous sign-in is switched on for shared tablets (a later branch), a stranger with the public web config still cannot create profiles or organizations.
 
 ## 5. Data model
 
@@ -159,7 +163,8 @@ erDiagram
     USER ||--o| ORGANIZATION : "orgId (set once)"
     ORGANIZATION ||--|{ MEMBER : has
     USER ||--o{ MEMBER : "is"
-    ORGANIZATION ||--o{ PERSON : "has (built on branch)"
+    ORGANIZATION ||--o{ PERSON : "has (built)"
+    PERSON ||--o| ROSTER_ENTRY : "mirrored in the same batch (built on branch)"
     PERSON ||--o{ CHECKIN : "planned"
 
     USER {
@@ -181,7 +186,7 @@ erDiagram
         timestamp createdAt
     }
     PERSON {
-        string id "organizations/orgId/people/id (built on branch)"
+        string id "organizations/orgId/people/id (built)"
         string firstName "1 to 50 characters"
         string lastName
         string dateOfBirth "text YYYY-MM-DD, a real date, not in the future"
@@ -192,6 +197,13 @@ erDiagram
         bool archived "archive hides, nothing is deleted"
         timestamp createdAt
         timestamp updatedAt
+    }
+    ROSTER_ENTRY {
+        string id "organizations/orgId/roster/personId, same id as the person (built on branch)"
+        string firstName "equals the person's first name"
+        string lastInitial "first character of the last name"
+        bool archived "equals the person's archived flag"
+        timestamp updatedAt "server time of the batch that wrote it"
     }
     CHECKIN {
         string id "planned: check-in events"
@@ -205,12 +217,17 @@ erDiagram
 | `users/{uid}` | only that person; `orgId` can be set once | reads it, never writes |
 | `organizations/{id}` | members read one by id, nobody lists; create once; no updates or deletes | reads it after checking membership in Java |
 | `organizations/{id}/members/{uid}` | created together with the organization; no updates or deletes | reads it to decide access |
-| `organizations/{id}/people/{personId}` (built on branch) | any member reads; only the owner creates or updates; nobody deletes | not used yet |
+| `organizations/{id}/people/{personId}` (built) | any member reads; only the owner creates or updates; nobody deletes | not used yet |
+| `organizations/{id}/roster/{personId}` (built on branch) | any member reads; only the owner writes, only together with the matching person; nobody deletes | not used yet |
 | everything else | denied | n/a |
+
+Anonymous Firebase identities are refused everywhere above (built on branch). The next branch gives a paired shared tablet its own narrow read access to the roster.
 
 The module ids and care types exist in two places, `frontend/src/data/modules.ts` and `firestore.rules`, and now also in the backend's `FirestoreOrganizationLookup`. Keep all three in sync.
 
 ## 6. Planned flows (not built, not drawn as if they were)
+
+- **Shared-tablet check-in (planned, three more branches):** a tablet signs in anonymously, shows a pairing code, the owner approves it (`kiosks/{tabletUid}`), the tablet reads only the roster and writes immutable check-in events (server time plus the tablet's own clock reading as a label), with Firestore's offline cache in a separate Firestore instance used only by the kiosk, and later a service worker so the page itself loads offline. Not drawn yet: it is not built.
 
 - **Deleting a person for good:** deliberately left until check-in exists, because deleting must decide what happens to that person's check-ins.
 - **Staff accounts or a limited kiosk session:** only the owner role exists, so staff can not use the app yet.
