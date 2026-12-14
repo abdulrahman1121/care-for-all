@@ -1,0 +1,13 @@
+{
+  "name": "careforall-rules-tests",
+  "private": true,
+  "type": "module",
+  "description": "Automated tests for ../firestore.rules, run against the local Firestore emulator (never the real project).",
+  "scripts": {
+    "test": "node run-all.mjs"
+  },
+  "dependencies": {
+    "@firebase/rules-unit-testing": "6.0.0",
+    "firebase": "13.2.0"
+  }
+}
