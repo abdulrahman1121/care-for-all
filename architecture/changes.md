@@ -2,6 +2,14 @@
 
 Newest first. Each entry says what changed, why, and links to the matching row of the Decisions Log in [`../CLAUDE.md`](../CLAUDE.md).
 
+## 2026-12-14: Backend pattern insights (branch `feat/backend-insights`)
+
+- **What:** `GET /api/insights?tz=...` returns calm, numeric observations per person from the last 42 days of logs and check-ins: more concerning notes than usual, shorter naps, fewer days attended. `PatternDetector` is a pure function (no Firestore, no clock) with every threshold in `PatternConfig`. `OrgDataReader` gained `readLogs` and `readCheckIns` (capped, junk-skipping).
+- **Why:** step 4 of the MVP chain: "pattern-change alerts (observations, never diagnoses)" from the product plan.
+- **Data flow:** section 3c of `data-flow.md`. The backend only reads; check-ins are read by the tap's own clock reading (`clientAt`) to match the screens.
+- **Consequences to remember:** the thresholds are first guesses and need real data to tune; a person needs about 5 weeks of history before any rule can speak; text never labels a condition.
+- Decisions Log: "2026-12-14" rows.
+
 ## 2026-12-14: Backend log interpreter (branch `feat/backend-log-interpreter`)
 
 - **What:** `POST /api/logs/parse` turns a free-text note into proposed structured entries (person, category, tone, nap minutes). New backend pieces: `OrgDataReader` (reads people with caps, timeouts and junk-skipping, behind an interface), `MemberResolver` (the shared "which organization is the caller in" step), `ApiExceptionHandler`, and the `LogInterpreter` interface with a deterministic `RuleBasedLogInterpreter`.

@@ -140,6 +140,34 @@ sequenceDiagram
 
 **Honest limits.** English only; no fuzzy name matching (a misspelt name matches nobody and comes back with `personId: null` for the person to choose); two children with the same first name come back as `candidates`; the keyword tables are my judgment, tested only on made-up sentences.
 
+## 3c. Pattern observations (built on branch `feat/backend-insights`)
+
+```mermaid
+sequenceDiagram
+    actor S as Staff or owner (signed in)
+    participant W as Browser (planned caller)
+    participant B as Backend (InsightsController, PatternDetector)
+    participant F as Firestore (Admin SDK)
+
+    S->>W: opens Patterns
+    W->>B: GET /api/insights?tz=America/Los_Angeles, Authorization: Bearer token
+    B->>B: verify token, find the caller's organization, check tz
+    B->>F: read people (500 max), logs of the last 42 days (5000 max), check-ins of the last 42 days (5000 max)
+    B->>B: PatternDetector.detect(now, tz, people, logs, checkins) - pure function, no database, no clock
+    B-->>W: 200 {observations, coverage, truncated, skippedDocuments, disclaimer}
+    Note over W: shown as calm observations with the numbers, never as a diagnosis
+```
+
+**The three rules (every number is a named value in `PatternConfig`, and each rule stays silent without enough history).** "Recent" is the last 7 calendar days including today in the caller's time zone, "baseline" the 28 days before that.
+
+1. **More concerning notes than usual:** at least 3 notes with tone `concern` in the recent week AND at least twice the weekly average of the baseline (baseline never below 0.5 a week, so a quiet history still needs a real jump); needs notes on at least 5 different baseline days.
+2. **Shorter naps:** the average of the last 5 naps with minutes against the 10 before them; flagged if down by at least 30% and at least 15 minutes; needs at least 15 such naps.
+3. **Fewer days attended:** distinct days with a check-in in the recent week against the weekly average of the baseline; flagged if at least 2 days lower and the baseline is at least 3 days a week; needs check-ins on at least 8 baseline days. Days use the tap's own clock reading (`clientAt`), the same as the screens.
+
+**Wording rule.** Text is plain and factual with the numbers ("4 concerning notes in the last 7 days, compared with about 1 a week over the 4 weeks before. This is an observation, not a conclusion."), the response carries a fixed disclaimer, and no wording names an illness or disorder.
+
+**Failure handling.** Junk documents are skipped and counted (`skippedDocuments`); reading caps set `truncated` instead of failing; a database read that fails or takes over 5 seconds answers 503 (never 403 or 500); a bad time zone answers 400; duplicate and future-dated events are ignored; archived people never appear; day grouping follows the caller's time zone, including daylight-saving changes (tested).
+
 ## 4. Adding and changing a person (built; the roster part is built on branch `feat/roster-and-anonymous-guard`)
 
 The People module. The browser writes straight to Firestore, so the security rules are the only lock here; the Java backend is not involved. Since the roster work, every save writes TWO documents in one batch: the person and a minimal roster entry for shared tablets.
