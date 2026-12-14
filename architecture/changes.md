@@ -2,6 +2,15 @@
 
 Newest first. Each entry says what changed, why, and links to the matching row of the Decisions Log in [`../CLAUDE.md`](../CLAUDE.md).
 
+## 2026-12-14: Check-in events and the offline tablet (branch `feat/check-in`)
+
+- **What:** `organizations/{orgId}/checkins/{eventId}` (immutable events), the tablet's tap-to-check-in screen with Firestore's persistent offline cache (only in the kiosk's own Firebase app), the owner's "Today" view with manual check-in/out, and the rules that allow only a paired tablet or the owner to add events.
+- **Why:** step 3 of the check-in plan and the data attendance patterns will be computed from.
+- **Data flow:** section 4c of `data-flow.md`. No backend involved yet; the backend will read these events for pattern insights.
+- **Decision worth remembering:** days and ordering use the tablet's clock reading (`clientAt`), not the server time, because a tap made offline has no server time until it syncs (found in a real browser test: a query on the server time hid the tablet's own pending tap). The server time stays on every event as the audit trail. The rules bound `clientAt` to between 14 days behind and 5 minutes ahead of the server.
+- **Consequences to remember:** a tablet with a clock set far behind will put taps on the wrong day; events cannot be edited (a mistake is fixed by adding another event); the rules must be republished.
+- Decisions Log: "2026-12-14" rows.
+
 ## 2026-12-14: Pairing shared tablets (branch `feat/kiosk-pairing`)
 
 - **What:** two new top-level collections, `pairingCodes/{code}` and `kiosks/{tabletUid}`, and a new route `/kiosk` that runs on its own Firebase app (named "kiosk") with an anonymous identity. A paired tablet may read the organization's roster and nothing else. The owner pairs, lists and removes tablets in the new Check-in module. A new `rules-tests/` folder holds the automated rules tests (this repays the "tests live only in the scratch folder" debt).
