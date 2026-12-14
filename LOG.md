@@ -26,7 +26,7 @@
 
 ## In Progress
 
-- MVP chain (the agent designs it, I approve PRs): kiosk pairing, check-in, typed logging, voice logging, pattern insights, and the backend pieces behind them. Branches 1 (`feat/kiosk-pairing`) and 2 (`feat/check-in`) are built; see CLAUDE.md "MVP delegation" for the order of the eight PRs.
+- MVP chain (the agent designs it, I approve PRs): kiosk pairing, check-in, typed logging, voice logging, pattern insights, and the backend pieces behind them. Branches `feat/kiosk-pairing`, `feat/check-in`, the two backend branches and `feat/activity-logging` are built; see CLAUDE.md "MVP delegation" for the order of the eight PRs.
 - Adding staff (invite code) is still open, and voice logging comes after check-in.
 
 ## Changelog (done)

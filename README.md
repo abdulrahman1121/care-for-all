@@ -14,13 +14,14 @@ This is a learning project and it is early. The README says plainly what works t
 - **Java backend skeleton** (branch `feat/backend-skeleton`, runs on my machine only): a Spring Boot service in `backend/` that checks the caller's Firebase sign-in token and answers `GET /api/health`, `GET /api/me` and `GET /api/organization`, and (branch `feat/backend-log-interpreter`) `POST /api/logs/parse`, which turns a typed or dictated note into proposed log entries, and (branch `feat/backend-insights`) `GET /api/insights`, calm observations about changes in a person's logged notes, naps and attendance. The live site does not use it yet.
 - **People** (branch `feat/child-profiles`, not merged yet): the owner can add, edit, archive and restore the people the organization cares for (children, residents or participants) and one contact for each (name, phone with country code, optional email). Phone numbers and emails are checked in the browser and again by the security rules. Nothing can be deleted yet.
 - **Shared tablets** (branch `feat/kiosk-pairing`): a tablet opens `/kiosk`, shows a pairing code, the owner approves it in the Check-in page, and the tablet shows the roster (first names and last initials only). Tablets can be removed at any time.
+- **Daily log** (branch `feat/activity-logging`): type a note, press Interpret and the backend suggests entries (person, kind, how it went, nap minutes); you fix them and press Save. You can also add an entry by hand, which works even when the backend is down. Needs `VITE_API_URL` pointing at the backend for the suggestions.
 - **Check-in** (branch `feat/check-in`): tap a name on the shared tablet to check someone in or out (it keeps working offline and sends taps when the connection returns), and the owner sees who is here today and can check people in or out by hand.
 - **Privacy page** (`/privacy`) describing what the site really collects today.
 - **Early access form** (`/early-access`): the form exists, but it is **not connected to anything yet**. Its submit button is disabled and a notice says so.
 
 ## What is not built yet
 
-Attendance, staff and invites, offline kiosk check-in, voice logging, deleting a person for good, and pattern-change alerts are planned, not built. The Overview module is a placeholder. The backend is only a skeleton and is not hosted anywhere, so the live site does not use it. Today the browser talks directly to Firebase, and Firestore security rules protect the data. Check-in and voice logging are the next two features (see `CLAUDE.md`).
+Staff and invites, voice logging, deleting a person for good, and the pattern-change screen are planned, not built. The Overview module is a placeholder. The backend is only a skeleton and is not hosted anywhere, so the live site does not use it. Today the browser talks directly to Firebase, and Firestore security rules protect the data. Check-in and voice logging are the next two features (see `CLAUDE.md`).
 
 ## Stack
 

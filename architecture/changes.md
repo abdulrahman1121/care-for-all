@@ -2,6 +2,14 @@
 
 Newest first. Each entry says what changed, why, and links to the matching row of the Decisions Log in [`../CLAUDE.md`](../CLAUDE.md).
 
+## 2026-12-14: Daily log (branch `feat/activity-logging`)
+
+- **What:** new `logs` module (shown to every organization through `coreModules`), `organizations/{org}/logs/{logId}` with rules (members create; immutable; owner deletes), a backend client in the browser (`lib/api.ts`, `VITE_API_URL`), and the Daily log screen: type a note, Interpret (backend), edit the suggested entries, Save (browser to Firestore, batched).
+- **Why:** step 5 of the MVP chain: "logging by typing".
+- **Data flow:** section 4d and the data model in `data-flow.md`. The backend still only reads and suggests; the browser writes.
+- **Consequences to remember:** a batch may touch at most 19 different people (rules engine lookup limit, measured), so saves are split at 15; the live site cannot use "Interpret" until the backend is hosted and `VITE_API_URL` is set (manual entries work without it); module ids exist in three places and now include `logs`.
+- Decisions Log: "2026-12-14" rows.
+
 ## 2026-12-14: Backend pattern insights (branch `feat/backend-insights`)
 
 - **What:** `GET /api/insights?tz=...` returns calm, numeric observations per person from the last 42 days of logs and check-ins: more concerning notes than usual, shorter naps, fewer days attended. `PatternDetector` is a pure function (no Firestore, no clock) with every threshold in `PatternConfig`. `OrgDataReader` gained `readLogs` and `readCheckIns` (capped, junk-skipping).
