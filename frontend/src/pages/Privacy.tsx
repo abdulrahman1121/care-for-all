@@ -61,6 +61,12 @@ export default function Privacy() {
             a tablet at any time and it loses access immediately.
           </li>
           <li>
+            <strong className="text-ink">Check-ins, if you use them:</strong> each time someone is checked in or out,
+            we store who it was, whether it was in or out, which tablet (or which signed-in person) recorded it, and the
+            time, both as the server saw it and as the device's own clock read. Check-ins are never edited or deleted
+            from the app.
+          </li>
+          <li>
             <strong className="text-ink">Your text-size choice,</strong> saved in your own browser only.
           </li>
         </ul>
