@@ -76,6 +76,13 @@ export default function Privacy() {
             saved and not written to our logs. Nothing is saved until you check the suggestions and press Save.
           </li>
           <li>
+            <strong className="text-ink">Dictation, if you use it:</strong> the Dictate button uses your browser's own
+            speech service to turn your voice into text. In most browsers (Chrome, Edge, Safari) your voice is sent to the
+            browser maker's servers (Google or Apple) to do that, under their privacy terms, not ours. We never receive
+            or store your voice, only the resulting text, which goes into the note box like typed text. We ask before
+            your first use in each browser session, and you can type instead at any time.
+          </li>
+          <li>
             <strong className="text-ink">Your text-size choice,</strong> saved in your own browser only.
           </li>
         </ul>

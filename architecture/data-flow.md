@@ -311,6 +311,34 @@ sequenceDiagram
 
 **Honest limits.** Entries cannot be edited (add another to correct, the owner can delete one); free text can hold anything the staff type (the page tells them not to write diagnoses; the rules cannot police wording); the note text is sent to our own backend only, never stored there.
 
+## 4e. Dictating a note (built on branch `feat/voice-logging`)
+
+```mermaid
+sequenceDiagram
+    actor S as Staff
+    participant W as Browser (Daily log)
+    participant V as Browser speech service (Google or Apple, outside CareForAll)
+
+    S->>W: presses Dictate
+    alt first use in this browser session
+        W-->>S: explains that the voice goes to the browser maker's servers and asks
+        S->>W: "I understand" (or Cancel and type)
+    end
+    W->>V: SpeechRecognition.start (English, continuous, interim results)
+    V-->>W: audio is processed there, text comes back (interim, then final phrases)
+    W->>W: final phrases are appended to the note box (limit 2000), interim text is only shown
+    alt microphone blocked, none found, offline, nothing heard
+        V-->>W: error code
+        W-->>S: a plain message and the note so far is kept
+    end
+    S->>W: Stop, or Interpret, or leaves the page (all stop listening)
+    Note over W: from here the note follows the same path as a typed note (4d): Interpret, review, Save, with source "voice"
+```
+
+**What it shows.** Dictation only fills the same note box that typing fills. Nothing about the voice reaches CareForAll's backend or database: only the resulting text, after the staff member reviews it, is ever saved, and each saved entry is marked `source: voice`. **The one honest caveat is the second participant:** the speech service belongs to the browser maker, so the screen explains this and asks before the first use in each session (remembered in `sessionStorage`, gone when the tab closes).
+
+**Failure handling.** `lib/dictation.ts` reports start failures and every error through one callback (never thrown), ends a session exactly once even when the browser sends its error and end events in either order, releases the screen if the browser never sends "end" after Stop, keeps the last phrase spoken as Stop was pressed, and ignores anything after the session ended. Browsers without the API (Firefox) simply do not show the button.
+
 ## 5. Data model
 
 ```mermaid
@@ -424,5 +452,5 @@ The module ids and care types exist in two places, `frontend/src/data/modules.ts
 
 - **Deleting a person for good:** deliberately left until check-in exists, because deleting must decide what happens to that person's check-ins.
 - **Staff accounts or a limited kiosk session:** only the owner role exists, so staff can not use the app yet.
-- **Voice logging** (next branch): browser dictation feeding the same note box, so the same interpreter, review and save path is used.
+- **Audio upload and server-side speech to text:** not built; dictation uses the browser's speech service (see 4e). A server-side option would keep voice off third-party services but needs hosting, storage and consent design.
 - **Hosting the backend and its service-account key**: undecided (AWS is the plan).

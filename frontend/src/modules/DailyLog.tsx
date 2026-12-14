@@ -1,7 +1,8 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAuth } from "../auth/AuthContext.tsx";
 import { authErrorMessage } from "../lib/authErrors.ts";
 import { callApi } from "../lib/api.ts";
+import { appendSpoken, dictationLanguage, findRecognition, startDictation, type Dictation } from "../lib/dictation.ts";
 import { formatTime } from "../lib/checkin.ts";
 import { firebase } from "../lib/firebase.ts";
 import {
@@ -20,6 +21,8 @@ import { useRoster } from "../lib/useRoster.ts";
     3. Only when they press Save are the entries written to Firestore, straight from the browser under the security rules.
   The backend never saves anything, and nothing is saved without being looked at.
 */
+const CONSENT_KEY = "careforall:dictation-ok";
+
 export default function DailyLog() {
   const { user, organization } = useAuth();
   const orgId = organization?.id;
@@ -34,6 +37,14 @@ export default function DailyLog() {
   const [warnings, setWarnings] = useState<string[]>([]);
   const [showProblems, setShowProblems] = useState(false);
   const noteSource = useRef<LogSource>("typed");
+  // Dictation: the browser's speech service (see lib/dictation.ts). `consent` is asked once per browser session.
+  const Recognition = useRef(findRecognition()).current;
+  const [listening, setListening] = useState(false);
+  const [hearing, setHearing] = useState("");
+  const [askConsent, setAskConsent] = useState(false);
+  const [consent, setConsent] = useState(() => { try { return sessionStorage.getItem(CONSENT_KEY) === "yes"; } catch { return false; } });
+  const dictation = useRef<Dictation | null>(null);
+  useEffect(() => () => dictation.current?.stop(), []); // leaving the page ends dictation
 
   if (!db || !orgId || !user) return <p className="text-lg">This isn't available right now. Please try again later.</p>;
   const orgDb = db;
@@ -46,8 +57,43 @@ export default function DailyLog() {
     return person ? `${person.firstName} ${person.lastInitial}` : "Someone no longer on the roster";
   };
 
+  function beginDictation() {
+    if (!Recognition) return;
+    setMessage("");
+    setListening(true);
+    dictation.current = startDictation(
+      Recognition,
+      {
+        onFinal: (spoken) => {
+          noteSource.current = "voice";
+          setNote((current) => {
+            const next = appendSpoken(current, spoken, NOTE_MAX);
+            if (next.cut) setMessage("The note reached its length limit, so the rest was left out.");
+            return next.text;
+          });
+        },
+        onInterim: setHearing,
+        onEnd: (error) => { setListening(false); setHearing(""); dictation.current = null; if (error) setMessage(error); },
+      },
+      dictationLanguage(navigator.language),
+    );
+  }
+  function toggleDictation() {
+    if (listening) { dictation.current?.stop(); return; }
+    if (!Recognition || interpreting || saving) return;
+    if (consent) beginDictation();
+    else setAskConsent(true);
+  }
+  function agree() {
+    try { sessionStorage.setItem(CONSENT_KEY, "yes"); } catch { /* private mode: we will simply ask again next time */ }
+    setConsent(true);
+    setAskConsent(false);
+    beginDictation();
+  }
+
   async function interpret() {
     if (interpreting || saving) return;
+    dictation.current?.stop();
     const text = note.trim();
     if (text.length === 0) { setMessage("Type or dictate a note first."); return; }
     setInterpreting(true);
@@ -62,7 +108,7 @@ export default function DailyLog() {
       if (parsed.dropped > 0) notes.push(`${parsed.dropped} proposed ${parsed.dropped === 1 ? "entry" : "entries"} couldn't be read and ${parsed.dropped === 1 ? "was" : "were"} skipped.`);
       if (added.length === 0) notes.push("No entries were found in that note. You can add one by hand below.");
       setWarnings(notes);
-      if (added.length > 0) setNote("");
+      if (added.length > 0) { setNote(""); noteSource.current = "typed"; }
     } catch (error: unknown) {
       setMessage(authErrorMessage(error));
     } finally {
@@ -117,7 +163,7 @@ export default function DailyLog() {
         <textarea
           id="note"
           value={note}
-          onChange={(event) => { setNote(event.target.value); noteSource.current = "typed"; }}
+          onChange={(event) => { setNote(event.target.value); if (event.target.value === "") noteSource.current = "typed"; }}
           maxLength={NOTE_MAX}
           rows={4}
           placeholder="For example: Emma ate all her lunch and napped for 45 minutes. Noah was upset at drop-off."
@@ -127,11 +173,28 @@ export default function DailyLog() {
           <button type="button" onClick={interpret} disabled={interpreting || saving || note.trim() === ""} className="rounded-xl bg-accent px-5 py-3 text-lg font-bold text-accent-on disabled:opacity-50">
             {interpreting ? "Reading your note…" : "Interpret"}
           </button>
+          {Recognition && (
+            <button type="button" onClick={toggleDictation} disabled={interpreting || saving} aria-pressed={listening} className="rounded-xl border border-line px-5 py-3 text-lg font-bold aria-pressed:bg-ink aria-pressed:text-paper">
+              {listening ? "Stop dictating" : "Dictate"}
+            </button>
+          )}
           <button type="button" onClick={addBlank} disabled={saving} className="rounded-xl border border-line px-5 py-3 text-lg font-bold">Add an entry by hand</button>
           <span className="text-base text-ink/70">{note.length} / {NOTE_MAX}</span>
         </div>
       </div>
 
+      {!Recognition && <p className="text-base text-ink/70">Dictation isn't available in this browser. Chrome, Edge and Safari have it. You can still type.</p>}
+      {askConsent && (
+        <div role="dialog" aria-labelledby="consent-heading" className="space-y-3 rounded-xl border border-line bg-accent-tint p-4">
+          <h3 id="consent-heading" className="text-lg font-extrabold">Before you dictate</h3>
+          <p className="text-lg">Dictation uses your browser's speech service, which turns your voice into text. In most browsers your voice is sent to the browser maker's servers (Google for Chrome, Apple for Safari) to do that. CareForAll never receives or stores your voice, only the text, which you can read and change before anything is saved. If you say children's names, they go through that service too.</p>
+          <div className="flex flex-wrap gap-3">
+            <button type="button" onClick={agree} className="rounded-xl bg-accent px-5 py-3 text-lg font-bold text-accent-on">I understand, start dictating</button>
+            <button type="button" onClick={() => setAskConsent(false)} className="rounded-xl border border-line px-5 py-3 text-lg font-bold">Cancel, I'll type</button>
+          </div>
+        </div>
+      )}
+      {listening && <p role="status" className="text-lg font-semibold">Listening… {hearing && <span className="font-normal text-ink/70">{hearing}</span>}</p>}
       <p role="status" aria-live="polite" className="min-h-6 text-lg font-semibold">{message}</p>
       {warnings.length > 0 && (
         <ul className="list-disc space-y-1 pl-6 text-lg">
