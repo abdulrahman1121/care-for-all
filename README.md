@@ -14,6 +14,7 @@ This is a learning project and it is early. The README says plainly what works t
 - **Java backend skeleton** (branch `feat/backend-skeleton`, runs on my machine only): a Spring Boot service in `backend/` that checks the caller's Firebase sign-in token and answers `GET /api/health`, `GET /api/me` and `GET /api/organization`. The live site does not use it yet.
 - **People** (branch `feat/child-profiles`, not merged yet): the owner can add, edit, archive and restore the people the organization cares for (children, residents or participants) and one contact for each (name, phone with country code, optional email). Phone numbers and emails are checked in the browser and again by the security rules. Nothing can be deleted yet.
 - **Shared tablets** (branch `feat/kiosk-pairing`): a tablet opens `/kiosk`, shows a pairing code, the owner approves it in the Check-in page, and the tablet shows the roster (first names and last initials only). Tablets can be removed at any time.
+- **Check-in** (branch `feat/check-in`): tap a name on the shared tablet to check someone in or out (it keeps working offline and sends taps when the connection returns), and the owner sees who is here today and can check people in or out by hand.
 - **Privacy page** (`/privacy`) describing what the site really collects today.
 - **Early access form** (`/early-access`): the form exists, but it is **not connected to anything yet**. Its submit button is disabled and a notice says so.
 

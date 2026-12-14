@@ -176,6 +176,39 @@ service cloud.firestore {
         allow delete: if false;
       }
 
+      // Check-in events: an immutable log of "this person arrived / left". A paired tablet (or the owner, from the
+      // app) may only ADD events; nobody can change or delete one, so the record cannot be quietly rewritten.
+      // The event id is made on the device, so a retried write is the same document and can never record twice
+      // (a second write with the same id is an update, which is refused).
+      match /checkins/{eventId} {
+        // personId becomes part of a path below, so it must be a plain id (no "/").
+        function plainId(text) {
+          return text is string && text.matches('^[A-Za-z0-9_-]{1,128}$');
+        }
+
+        allow get, list: if isMember(orgId) || isKioskOf(orgId);
+
+        allow create: if (isKioskOf(orgId) || isOwner(orgId))
+          && eventId.matches('^[A-Za-z0-9_-]{1,64}$')
+          && request.resource.data.keys().hasAll(['personId', 'kind', 'kioskId', 'at', 'clientAt'])
+          && request.resource.data.keys().hasOnly(['personId', 'kind', 'kioskId', 'at', 'clientAt'])
+          && plainId(request.resource.data.personId)
+          && request.resource.data.kind in ['in', 'out']
+          // who wrote it: the tablet (or the owner) is recorded as itself and cannot claim to be another device
+          && request.resource.data.kioskId == request.auth.uid
+          // the trusted time: set by the server when the write arrives (for a write made offline, that is when it syncs)
+          && request.resource.data.at == request.time
+          // the device's own clock reading, kept as a label: it must be a time, and not absurdly far from the server's
+          && request.resource.data.clientAt is timestamp
+          && request.resource.data.clientAt <= request.time + duration.value(5, 'm')
+          && request.resource.data.clientAt >= request.time - duration.value(14, 'd')
+          // only people who are on the active roster can be checked in
+          && exists(/databases/$(database)/documents/organizations/$(orgId)/roster/$(request.resource.data.personId))
+          && get(/databases/$(database)/documents/organizations/$(orgId)/roster/$(request.resource.data.personId)).data.archived == false;
+
+        allow update, delete: if false;
+      }
+
       // A minimal copy of each person for shared tablets: first name, first letter of the last name, archived.
       // It never holds a birth date or contact details. It can only be written together with the person it
       // describes, and must match that person exactly, so it cannot drift.

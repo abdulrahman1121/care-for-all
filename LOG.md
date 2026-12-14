@@ -26,10 +26,12 @@
 
 ## In Progress
 
-- MVP chain (the agent designs it, I approve PRs): kiosk pairing, check-in, typed logging, voice logging, pattern insights, and the backend pieces behind them. Branch 1 `feat/kiosk-pairing` is built; see CLAUDE.md "MVP delegation" for the order of the eight PRs.
+- MVP chain (the agent designs it, I approve PRs): kiosk pairing, check-in, typed logging, voice logging, pattern insights, and the backend pieces behind them. Branches 1 (`feat/kiosk-pairing`) and 2 (`feat/check-in`) are built; see CLAUDE.md "MVP delegation" for the order of the eight PRs.
 - Adding staff (invite code) is still open, and voice logging comes after check-in.
 
 ## Changelog (done)
+
+- **2026-12-14 (later)** — Check-in works: on the paired tablet I tap a name, then Check in; the owner's Check-in page shows who is here and has buttons for doing it by hand. It also works with no internet: taps are saved on the tablet, survive a reload, and are sent exactly once when the connection returns. A real-browser test caught a bug the code tests could not (the tablet couldn't see its own unsent tap, because I asked the database for "today" by the server's time, which an unsent tap doesn't have yet), so days and ordering now use the tablet's own clock reading and the server time stays as the audit record. I cut the connection with a small proxy to test this. 237 rules and code checks pass across the repo, and I broke the check-in rules 16 ways (14 caught; the other 2 are extra safety lines).
 
 - **2026-12-14** — I handed the agent the rest of the MVP: finish check-in on the shared tablet, add logging by typing and by voice, and add a first version of pattern-change tracking, all using the backend, with the agent choosing the designs and me approving PRs. First piece built: pairing a tablet. A tablet opens `/kiosk`, signs in anonymously and shows an 8-character code; I type it in the new Check-in page and the tablet switches to a list of first names and last initials. Removing a tablet makes it show a new code at once. The tests found that a browser can't send "server time plus 15 minutes", so the expiry check moved into the approval rule. I also moved all the rules tests into the repo (`rules-tests/`), so they are no longer lost in a scratch folder. 193 checks pass, and I broke the rules on purpose 17 ways and each break was caught. Not tried: the real project, which needs anonymous sign-in switched on in the Firebase console, and a real tablet.
 

@@ -181,6 +181,39 @@ sequenceDiagram
 
 **Failure handling (built).** A taken code is skipped and a fresh one is tried; a code that is not found, expired or already used gives the owner a specific message and the form keeps what was typed; a pairing that cannot be confirmed in 15 seconds says so; a revoked tablet drops back to a new code with an explanation; damaged roster or kiosk records are skipped and counted.
 
+## 4c. Checking someone in, online and offline (built on branch `feat/check-in`)
+
+```mermaid
+sequenceDiagram
+    participant T as Tablet (/kiosk, persistent cache)
+    participant C as Tablet's local storage (IndexedDB)
+    participant FS as Firestore (rules)
+    participant O as Owner's screen (Today)
+
+    T->>FS: listen to roster and to checkins where clientAt >= start of today
+    T->>T: tap a name, then Check in (two taps, so a slip does not record anything)
+    T->>C: save event {id made on the tablet, personId, kind, at = server time (pending), clientAt = tablet clock}
+    T-->>T: list shows "Here since 8:02 - waiting to be sent" (pending write)
+    alt online
+        C->>FS: send the event
+        FS-->>FS: rules: paired tablet, plain id, kind in/out, kioskId = this tablet, at = server time, clientAt within -14 days..+5 min, person on the ACTIVE roster
+        FS-->>T: confirmed (the "waiting" label disappears)
+        FS-->>O: the event appears live
+    else offline
+        Note over C: the event stays on the tablet, survives a reload, nothing fails
+        C->>FS: when the connection returns, send it (exactly once)
+        FS-->>FS: at = the time it ARRIVED (later than clientAt)
+        alt tablet was removed meanwhile
+            FS-->>T: permission-denied: the tablet shows "could not be saved, tell the owner"
+        end
+    end
+    O->>FS: owner can add a check-in or out by hand (recorded as the owner)
+```
+
+**What it shows.** A check-in is an append-only event, never an edit: "in", "out", the person, who recorded it, a server time (`at`, the audit trail) and the device's own clock reading (`clientAt`). The id is made on the device before the first attempt, so a retry is the same document and the rules refuse the second write instead of recording twice. Who is in right now is derived: the last event of each person decides, ordered by `clientAt`, then `at`, then id. The day a tap belongs to, and the order, use `clientAt` because a tap made offline has no server time until it syncs (a query on the server time would even hide the tablet's own pending tap from the tablet, seen in a real browser test).
+
+**Failure handling (built).** Offline taps are saved on the tablet and survive a reload (the page was reloaded with the connection cut and rebuilt from local storage); the screen shows how many are "waiting to be sent"; a tap that the server later refuses (for example the tablet was removed) is reported on the tablet; damaged events are skipped and counted; the owner's manual buttons keep the event id across a retry and say "already recorded" if the first attempt had gone through; the screen follows midnight by itself.
+
 ## 5. Data model
 
 ```mermaid
@@ -190,7 +223,7 @@ erDiagram
     USER ||--o{ MEMBER : "is"
     ORGANIZATION ||--o{ PERSON : "has (built)"
     PERSON ||--o| ROSTER_ENTRY : "mirrored in the same batch (built on branch)"
-    PERSON ||--o{ CHECKIN : "planned"
+    PERSON ||--o{ CHECKIN : "events (built on branch)"
     ORGANIZATION ||--o{ KIOSK : "paired tablets (built on branch)"
     KIOSK ||--o| PAIRING_CODE : "consumed when paired"
 
@@ -246,7 +279,12 @@ erDiagram
         timestamp createdAt "server time; valid for 15 minutes"
     }
     CHECKIN {
-        string id "planned: check-in events"
+        string id "organizations/orgId/checkins/eventId, made on the device (built on branch)"
+        string personId "must be on the active roster"
+        string kind "in or out"
+        string kioskId "uid of the tablet or owner that wrote it"
+        timestamp at "server time (the time it arrived)"
+        timestamp clientAt "the device clock at the tap; between -14 days and +5 minutes of the server time"
     }
 ```
 
@@ -260,6 +298,7 @@ erDiagram
 | `organizations/{id}/people/{personId}` (built) | any member reads; only the owner creates or updates; nobody deletes | not used yet |
 | `organizations/{id}/roster/{personId}` (built on branch) | any member reads; only the owner writes, only together with the matching person; nobody deletes | not used yet |
 | `organizations/{id}/roster/{personId}` also by a paired tablet (built on branch) | a tablet whose `kiosks/{uid}` document names this organization may read, never write | not used yet |
+| `organizations/{id}/checkins/{eventId}` (built on branch) | members and paired tablets read; only a paired tablet or the owner creates (never updates or deletes), with the checks in 4c | reads it for patterns (planned) |
 | `pairingCodes/{code}` (built on branch) | an anonymous identity creates its own, never overwrites; any real signed-in person reads by exact id; never listed; deleted only in the pairing batch | not used |
 | `kiosks/{tabletUid}` (built on branch) | the tablet reads its own; the organization's owner creates (with a valid code), lists and deletes; no updates | not used |
 | everything else | denied | n/a |
@@ -270,7 +309,7 @@ The module ids and care types exist in two places, `frontend/src/data/modules.ts
 
 ## 6. Planned flows (not built, not drawn as if they were)
 
-- **Shared-tablet check-in (pairing is built, see 4b; two more branches planned):** the tablet writes immutable check-in events (server time plus the tablet's own clock reading as a label), with Firestore's offline cache in a separate Firestore instance used only by the kiosk, and later a service worker so the page itself loads offline. Not drawn yet: it is not built.
+- **A service worker so the tablet's PAGE loads offline (planned, not in the MVP):** Firestore's offline cache keeps the data and the taps, but a reload while offline needs the app itself cached. Not built because it affects the whole site.
 
 - **Deleting a person for good:** deliberately left until check-in exists, because deleting must decide what happens to that person's check-ins.
 - **Staff accounts or a limited kiosk session:** only the owner role exists, so staff can not use the app yet.
