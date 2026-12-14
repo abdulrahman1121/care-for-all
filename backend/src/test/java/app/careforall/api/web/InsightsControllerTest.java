@@ -133,6 +133,29 @@ class InsightsControllerTest {
     }
 
     @Test
+    void truncationOfAnySingleSourceIsReported() throws Exception {
+        when(reader.readPeople("org1")).thenReturn(new PeopleRead(List.of(), true, 0));
+        mvc.perform(get("/api/insights").header("Authorization", "Bearer t")).andExpect(jsonPath("$.truncated").value(true));
+
+        signedInMember();
+        when(reader.readCheckIns(any(), any(), any())).thenReturn(new CheckInsRead(List.of(), true, 0));
+        mvc.perform(get("/api/insights").header("Authorization", "Bearer t")).andExpect(jsonPath("$.truncated").value(true));
+
+        signedInMember();
+        when(reader.readLogs(any(), any(), any())).thenReturn(new LogsRead(List.of(), true, 0));
+        mvc.perform(get("/api/insights").header("Authorization", "Bearer t")).andExpect(jsonPath("$.truncated").value(true));
+    }
+
+    @Test
+    void eventsTheDetectorCannotUseAreCountedAsSkipped() throws Exception {
+        when(reader.readLogs(any(), any(), any())).thenReturn(new LogsRead(java.util.Arrays.asList(null, new app.careforall.api.data.LogEvent("p1", null, "concern", null, NOW)), false, 1));
+
+        mvc.perform(get("/api/insights").header("Authorization", "Bearer t"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.skippedDocuments").value(3)); // 1 from the reader + 2 the detector could not use
+    }
+
+    @Test
     void theOrganizationComesFromTheLookupNeverFromTheRequest() throws Exception {
         mvc.perform(get("/api/insights?orgId=evil&uid=u2").header("Authorization", "Bearer t").header("X-Org-Id", "evil")).andExpect(status().isOk());
 
