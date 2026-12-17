@@ -1,0 +1,79 @@
+1
+00:00:00,973 --> 00:00:03,394
+CareForAll: attendance, daily logs and care needs, without the paper.
+
+2
+00:00:03,394 --> 00:00:06,720
+Choose who you care for. The whole page picks up that care type's colours.
+
+3
+00:00:06,720 --> 00:00:12,953
+Staff can speak a note and see it turn into structured entries.
+
+4
+00:00:12,953 --> 00:00:19,701
+Each care type has its own page, with tailored features and a sample day.
+
+5
+00:00:19,701 --> 00:00:26,656
+Sign up takes an email and password.
+
+6
+00:00:26,656 --> 00:00:31,854
+Then register your organization and pick the kind of care.
+
+7
+00:00:31,854 --> 00:00:35,692
+The signed-in app is built from tools, tailored to childcare.
+
+8
+00:00:35,692 --> 00:00:48,348
+People: add each child with one emergency contact. Phone numbers get a country picker.
+
+9
+00:00:48,348 --> 00:00:51,675
+Check-in: a shared tablet opens /kiosk and shows a one-time pairing code.
+
+10
+00:00:51,675 --> 00:00:58,461
+The owner types the code to pair it. A tablet only ever sees first names and last initials.
+
+11
+00:00:58,461 --> 00:01:04,325
+The tablet switches by itself. Staff tap a name, then confirm. It keeps working offline.
+
+12
+00:01:04,325 --> 00:01:11,157
+No internet? Taps are kept on the tablet. (Connection cut here.)
+
+13
+00:01:11,157 --> 00:01:14,235
+When the connection returns, the tap is sent once, with nothing lost or doubled.
+
+14
+00:01:14,235 --> 00:01:17,507
+The owner's Today view updates live, and can fix mistakes by hand.
+
+15
+00:01:17,507 --> 00:01:24,785
+Daily log: type a note the way you would say it, then press Interpret.
+
+16
+00:01:24,785 --> 00:01:32,867
+The Java backend proposes entries. Staff review and fix them before anything is saved.
+
+17
+00:01:32,867 --> 00:01:45,295
+Or dictate. (Speech is simulated in this demo; real use needs a microphone.)
+
+18
+00:01:45,295 --> 00:01:48,435
+Patterns: the app watches for changes from a child's usual routine.
+
+19
+00:01:48,435 --> 00:01:53,733
+Fewer days here, shorter naps, more worrying notes. Always observations, never diagnoses.
+
+20
+00:01:53,733 --> 00:01:57,338
+CareForAll: less paperwork, more time with the people you care for.
