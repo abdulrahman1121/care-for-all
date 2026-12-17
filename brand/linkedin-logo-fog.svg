@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1200" viewBox="0 0 1200 1200" role="img" aria-label="CareForAll logo">
+  <rect width="1200" height="1200" fill="#ECEDEF"/>
+  <g transform="translate(251.7 376.4) scale(8.6)">
+    <circle cx="26" cy="26" r="22" fill="#E8A317"/>
+    <circle cx="41" cy="26" r="22" fill="#2F7D6D" opacity="0.9"/>
+    <circle cx="55" cy="26" r="22" fill="#5B4BB7" opacity="0.9"/>
+  </g>
+</svg>
